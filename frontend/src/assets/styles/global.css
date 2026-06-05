@@ -5,11 +5,97 @@
   box-sizing: border-box;
 }
 
+/* 亮色主题变量 */
+:root {
+  /* 背景颜色 */
+  --bg: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --bg-tertiary: #e9ecef;
+  
+  /* 文本颜色 */
+  --text: #333333;
+  --text-secondary: #6c757d;
+  --text-muted: #9ca3af;
+  
+  /* 边框颜色 */
+  --border: #dee2e6;
+  --border-light: #f1f3f4;
+  
+  /* 导航栏 */
+  --nav-bg: #ffffff;
+  --nav-text: #333333;
+  
+  /* 强调色 */
+  --accent: #3b82f6;
+  --accent-bg: #ebf5ff;
+  
+  /* 阴影 */
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 10px 15px rgba(0, 0, 0, 0.1);
+  
+  /* 其他 */
+  --bg-tertiary: #f8fafc;
+  
+  /* 状态颜色 */
+  --success: #10b981;
+  --success-bg: #d1fae5;
+  --warning: #f59e0b;
+  --warning-bg: #fef3c7;
+  --error: #ef4444;
+  --error-bg: #fee2e2;
+  --info: #3b82f6;
+  --info-bg: #dbeafe;
+}
+
+/* 暗色主题变量 */
+html.dark-theme {
+  /* 背景颜色 */
+  --bg: #1e1e1e;
+  --bg-secondary: #252526;
+  --bg-tertiary: #3c3c3c;
+  
+  /* 文本颜色 */
+  --text: #e1e1e1;
+  --text-secondary: #a0a0a0;
+  --text-muted: #6b6b6b;
+  
+  /* 边框颜色 */
+  --border: #3e3e42;
+  --border-light: #2d2d30;
+  
+  /* 导航栏 */
+  --nav-bg: #1e1e1e;
+  --nav-text: #e1e1e1;
+  
+  /* 强调色 */
+  --accent: #3b82f6;
+  --accent-bg: #1e3a5f;
+  
+  /* 阴影 */
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-lg: 0 4px 6px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 10px 15px rgba(0, 0, 0, 0.5);
+  
+  /* 状态颜色 */
+  --success: #10b981;
+  --success-bg: #d1fae5;
+  --warning: #f59e0b;
+  --warning-bg: #fef3c7;
+  --error: #ef4444;
+  --error-bg: #fee2e2;
+  --info: #3b82f6;
+  --info-bg: #dbeafe;
+}
+
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   line-height: 1.6;
-  color: #333;
-  background-color: #f5f5f5;
+  color: var(--text);
+  background-color: var(--bg);
+  transition: all 0.3s ease;
 }
 
 /* 响应式设计 */
@@ -119,7 +205,7 @@ table tr {
 }
 
 table tr:hover {
-  background-color: #f5f5f5;
+  background-color: var(--bg-secondary);
 }
 
 /* 表单元素动画 */
@@ -213,7 +299,7 @@ select:focus {
 /* 仪表盘样式 */
 .dashboard {
   min-height: 100vh;
-  background-color: #f5f5f5;
+  background-color: var(--bg);
   padding: 20px;
 }
 
@@ -221,10 +307,11 @@ select:focus {
 .admin-nav,
 .teacher-nav {
   margin-bottom: 20px;
-  background-color: white;
+  background-color: var(--bg-secondary);
   padding: 15px;
   border-radius: 8px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
 }
 
 .admin-nav ul,
@@ -245,24 +332,25 @@ select:focus {
   display: block;
   padding: 10px 20px;
   text-decoration: none;
-  color: #333;
-  border: 1px solid #ddd;
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background-color: #f2f2f2;
+  background-color: var(--bg-tertiary);
   transition: all 0.3s ease;
 }
 
 .admin-nav a:hover,
 .teacher-nav a:hover {
-  background-color: #e0e0e0;
+  background-color: var(--accent-bg);
   transform: translateY(-2px);
+  border-color: var(--accent);
 }
 
 .admin-nav a.router-link-active,
 .teacher-nav a.router-link-active {
-  background-color: #2196F3;
+  background-color: var(--accent);
   color: white;
-  border-color: #2196F3;
+  border-color: var(--accent);
 }
 
 /* 统计卡片样式 */
@@ -275,10 +363,16 @@ select:focus {
 .stat-card {
   flex: 1;
   padding: 20px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
-  background-color: white;
+  box-shadow: var(--shadow);
+  background-color: var(--bg-secondary);
+  transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-lg);
 }
 
 /* 表格样式 */
@@ -287,10 +381,10 @@ select:focus {
 .score-table {
   width: 100%;
   border-collapse: collapse;
-  background-color: white;
+  background-color: var(--bg-secondary);
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow);
 }
 
 .user-table th,
@@ -301,19 +395,21 @@ select:focus {
 .score-table td {
   padding: 12px;
   text-align: left;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
 }
 
 .user-table th,
 .course-table th,
 .score-table th {
-  background-color: #f2f2f2;
+  background-color: var(--bg-tertiary);
   font-weight: bold;
+  color: var(--text);
 }
 
 /* 按钮样式 */
 .add-btn {
-  background-color: #4CAF50;
+  background-color: var(--success);
   color: white;
   padding: 10px 20px;
   border: none;
@@ -321,10 +417,13 @@ select:focus {
   cursor: pointer;
   margin-bottom: 20px;
   font-size: 16px;
+  transition: all 0.3s ease;
 }
 
 .add-btn:hover {
-  background-color: #45a049;
+  background-color: #10a57e;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
 .edit-btn,
@@ -334,24 +433,29 @@ select:focus {
   border-radius: 4px;
   cursor: pointer;
   margin-right: 5px;
+  transition: all 0.3s ease;
 }
 
 .edit-btn {
-  background-color: #2196F3;
+  background-color: var(--info);
   color: white;
 }
 
 .edit-btn:hover {
-  background-color: #0b7dda;
+  background-color: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
 }
 
 .delete-btn {
-  background-color: #f44336;
+  background-color: var(--error);
   color: white;
 }
 
 .delete-btn:hover {
-  background-color: #da190b;
+  background-color: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
 }
 
 .submit-btn,
@@ -361,24 +465,30 @@ select:focus {
   border-radius: 4px;
   cursor: pointer;
   margin-left: 10px;
+  transition: all 0.3s ease;
 }
 
 .submit-btn {
-  background-color: #4CAF50;
+  background-color: var(--success);
   color: white;
 }
 
 .submit-btn:hover {
-  background-color: #45a049;
+  background-color: #10a57e;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
 .cancel-btn {
-  background-color: #f2f2f2;
-  color: #333;
+  background-color: var(--bg-tertiary);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 
 .cancel-btn:hover {
-  background-color: #e0e0e0;
+  background-color: var(--border);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
 /* 模态框样式 */
@@ -396,11 +506,13 @@ select:focus {
 }
 
 .modal-content {
-  background-color: white;
+  background-color: var(--bg-secondary);
   padding: 20px;
   border-radius: 8px;
   width: 400px;
   max-width: 90%;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
 }
 
 /* 表单样式 */
@@ -412,15 +524,26 @@ select:focus {
   display: block;
   margin-bottom: 5px;
   font-weight: bold;
+  color: var(--text);
 }
 
 .form-group input,
 .form-group select {
   width: 100%;
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 4px;
   box-sizing: border-box;
+  background-color: var(--bg);
+  color: var(--text);
+  transition: all 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  outline: none;
 }
 
 .form-actions {
@@ -432,20 +555,31 @@ select:focus {
 /* 选择器样式 */
 .course-selector {
   margin-bottom: 20px;
-  background-color: white;
+  background-color: var(--bg-secondary);
   padding: 15px;
   border-radius: 8px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
 }
 
 .course-selector label {
   margin-right: 10px;
   font-weight: bold;
+  color: var(--text);
 }
 
 .course-selector select {
   padding: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 4px;
   min-width: 200px;
+  background-color: var(--bg);
+  color: var(--text);
+  transition: all 0.3s ease;
+}
+
+.course-selector select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  outline: none;
 }

@@ -18,8 +18,6 @@
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
   color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -30,28 +28,319 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+/* 基础样式 */
+body {
+  color: var(--text);
+  background: var(--bg);
+  margin: 0;
 }
 
-body {
-  margin: 0;
+/* 亮色主题 */
+html.light-theme {
+  --text: #6b6375 !important;
+  --text-h: #08060d !important;
+  --bg: #fff !important;
+  --border: #e5e4e7 !important;
+  --code-bg: #f4f3ec !important;
+  --accent: #aa3bff !important;
+  --accent-bg: rgba(170, 59, 255, 0.1) !important;
+  --accent-border: rgba(170, 59, 255, 0.5) !important;
+  --social-bg: rgba(244, 243, 236, 0.5) !important;
+  --nav-bg: #1e40af !important;
+  --nav-text: white !important;
+  --shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px !important;
+}
+
+html.light-theme body {
+  color: var(--text) !important;
+  background: var(--bg) !important;
+}
+
+/* 深色主题 */
+html.dark-theme {
+  --text: #9ca3af !important;
+  --text-h: #f3f4f6 !important;
+  --bg: #16171d !important;
+  --border: #2e303a !important;
+  --code-bg: #1f2028 !important;
+  --accent: #c084fc !important;
+  --accent-bg: rgba(192, 132, 252, 0.15) !important;
+  --accent-border: rgba(192, 132, 252, 0.5) !important;
+  --social-bg: rgba(47, 48, 58, 0.5) !important;
+  --nav-bg: #1e1e2e !important;
+  --nav-text: #fafafa !important;
+  --shadow:
+    rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px !important;
+}
+
+html.dark-theme body {
+  color: var(--text) !important;
+  background: var(--bg) !important;
+}
+
+/* 确保主题类应用到所有元素 */
+html.light-theme * {
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+html.dark-theme * {
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+/* 卡片/表格区域样式 */
+html.light-theme .card, 
+html.light-theme .table-container, 
+html.light-theme .search-container {
+  background-color: #fff !important;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+html.dark-theme .card, 
+html.dark-theme .table-container, 
+html.dark-theme .search-container {
+  background-color: #1e1e2e !important;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+/* 表格样式 */
+html.light-theme table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+html.light-theme th {
+  background-color: #f9fafb !important;
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 2px solid var(--border);
+}
+
+html.light-theme td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+html.light-theme tr:hover {
+  background-color: #f3f4f6 !important;
+}
+
+html.dark-theme table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+html.dark-theme th {
+  background-color: #27272a !important;
+  color: #fafafa !important;
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 2px solid var(--border);
+}
+
+html.dark-theme td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+html.dark-theme tr:hover {
+  background-color: #323238 !important;
+}
+
+/* 表格斑马纹 */
+html.light-theme tr:nth-child(even) {
+  background-color: #f9fafb !important;
+}
+
+html.dark-theme tr:nth-child(even) {
+  background-color: #27272a !important;
+}
+
+/* 按钮样式 */
+html.light-theme .btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+html.light-theme .btn-primary {
+  background-color: var(--accent);
+  color: white !important;
+}
+
+html.light-theme .btn-secondary {
+  background-color: #f3f4f6;
+  color: var(--text) !important;
+}
+
+html.light-theme .btn-danger {
+  background-color: #ef4444;
+  color: white !important;
+}
+
+html.dark-theme .btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+html.dark-theme .btn-primary {
+  background-color: #3b82f6;
+  color: white !important;
+}
+
+html.dark-theme .btn-secondary {
+  background-color: #27272a;
+  color: #fafafa !important;
+}
+
+html.dark-theme .btn-danger {
+  background-color: #ef4444;
+  color: white !important;
+}
+
+html.light-theme .btn:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+html.dark-theme .btn:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+/* 输入框/下拉框样式 */
+html.light-theme input, 
+html.light-theme select, 
+html.light-theme textarea {
+  background-color: #fff !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+html.light-theme input:focus, 
+html.light-theme select:focus, 
+html.light-theme textarea:focus {
+  outline: none;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+html.dark-theme input, 
+html.dark-theme select, 
+html.dark-theme textarea {
+  background-color: #27272a !important;
+  border: 1px solid #3f3f46 !important;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  color: #fafafa !important;
+}
+
+html.dark-theme input::placeholder, 
+html.dark-theme select::placeholder, 
+html.dark-theme textarea::placeholder {
+  color: #71717a !important;
+}
+
+html.dark-theme input:focus, 
+html.dark-theme select:focus, 
+html.dark-theme textarea:focus {
+  outline: none;
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* 侧边栏样式 */
+html.light-theme .sidebar {
+  background-color: #fff !important;
+  border-right: 1px solid var(--border);
+}
+
+html.dark-theme .sidebar {
+  background-color: #18181b !important;
+  border-right: 1px solid var(--border);
+}
+
+html.dark-theme .sidebar-item {
+  color: #fafafa !important;
+}
+
+html.dark-theme .sidebar-item.active {
+  background-color: #2563eb !important;
+  color: white !important;
+}
+
+html.dark-theme .sidebar-item:hover {
+  background-color: #27272a !important;
+}
+
+/* 滚动条样式 */
+html.light-theme ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html.light-theme ::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+html.light-theme ::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+html.light-theme ::-webkit-scrollbar-thumb:hover {
+  background: #a1a1a1;
+}
+
+html.dark-theme ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html.dark-theme ::-webkit-scrollbar-track {
+  background: #1e1e2e;
+  border-radius: 4px;
+}
+
+html.dark-theme ::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 4px;
+}
+
+html.dark-theme ::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
+
+/* 主题切换动画 */
+* {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
 
 h1,

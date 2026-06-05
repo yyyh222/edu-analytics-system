@@ -1,26 +1,17 @@
-﻿# 虚拟环境
-venv/
-env/
-
-# 依赖包
+# 依赖目录
 node_modules/
 __pycache__/
 
-# 日志文件
-*.log
-
-# 环境变量文件
-.env
-.env.local
-
-# 编译产物
+# 构建产物
 dist/
 build/
 
-# IDE配置
-.vscode/
-.idea/
+# 环境配置
+.env
+.env.local
 
-# 数据文件
-data/raw/
-data/processed/
+# 日志
+*.log
+
+# 数据库文件
+*.db
