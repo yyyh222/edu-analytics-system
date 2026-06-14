@@ -247,25 +247,27 @@ export default {
       this.error = '';
       
       try {
-        // 获取管理员仪表盘数据
-        const dashboardResponse = await axios.get('http://127.0.0.1:5000/admin/dashboard');
+        // 获取学生总数
+        const studentsResponse = await axios.get('/api/admin/students?limit=1');
+        if (studentsResponse.data.success) {
+          this.overallStats.totalStudents = studentsResponse.data.total || 0;
+        }
         
-        if (dashboardResponse.data.success) {
-          const data = dashboardResponse.data;
-          
-          // 处理用户统计数据
-          const userStats = data.user_stats || [];
-          this.overallStats.totalStudents = userStats.find(stat => stat.role === 'student')?.count || 0;
-          this.overallStats.totalTeachers = userStats.find(stat => stat.role === 'teacher')?.count || 0;
-          
-          // 处理课程统计数据
-          this.overallStats.totalCourses = data.course_count || 0;
-          
-          // 处理成绩统计数据
-          this.overallStats.avgScore = data.avg_score || 0;
-          
-          // 获取成绩总数
-          const scoreCountResponse = await axios.get('http://127.0.0.1:5000/api/scores/count');
+        // 获取用户总数（教师）
+        const usersResponse = await axios.get('/api/admin/users');
+        if (usersResponse.data.success) {
+          const teachers = usersResponse.data.users.filter(u => u.role === 'teacher');
+          this.overallStats.totalTeachers = teachers.length || 0;
+        }
+        
+        // 获取课程总数
+        const coursesResponse = await axios.get('/api/courses');
+        if (coursesResponse.data.success) {
+          this.overallStats.totalCourses = coursesResponse.data.courses.length || 0;
+        }
+        
+        // 获取成绩总数
+        const scoreCountResponse = await axios.get('/api/scores/count');
           if (scoreCountResponse.data.success) {
             this.overallStats.totalScores = scoreCountResponse.data.count || 0;
           }

@@ -87,7 +87,7 @@ export default {
       try {
         // 这里假设学生ID是1，实际应该从登录信息中获取
         const studentId = 1;
-        const response = await axios.get(`http://127.0.0.1:5000/student/scores?student_id=${studentId}`);
+        const response = await axios.get(`/api/scores?student_id=${studentId}`);
         if (response.data.success) {
           this.scores = response.data.scores;
           this.courseCount = this.scores.length;

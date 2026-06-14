@@ -87,7 +87,7 @@
 </template>
 
 <script>
-import { generateScores, generateStudentSemesterRecords } from '../data/mockData';
+import axios from 'axios';
 import { Chart, registerables } from 'chart.js';
 
 Chart.register(...registerables);
@@ -140,10 +140,19 @@ export default {
   },
   methods: {
     loadData() {
-      this.scores = generateScores();
-      this.$nextTick(() => {
-        this.createCharts();
-      });
+      axios.get('/api/admin/scores?limit=20000')
+        .then(response => {
+          if (response.data && response.data.success) {
+            this.scores = response.data.scores;
+            console.log('成绩数据加载成功，共', this.scores.length, '条');
+            this.$nextTick(() => {
+              this.createCharts();
+            });
+          }
+        })
+        .catch(error => {
+          console.error('加载成绩数据失败:', error);
+        });
     },
     destroyCharts() {
       if (this.classAvgChart) this.classAvgChart.destroy();
@@ -424,13 +433,15 @@ export default {
       };
     },
     calculateSubjectDistribution() {
-      const subjectMap = {};
-      const studentSemesterRecords = generateStudentSemesterRecords();
+      const subjectMap = { '物理类': 0, '历史类': 0 };
+      const physicsSubjects = ['物理', '化学', '生物'];
+      const historySubjects = ['历史', '地理', '政治'];
       
-      studentSemesterRecords.forEach(record => {
-        const track = record.track;
-        if (track !== '不分科') {
-          subjectMap[track] = (subjectMap[track] || 0) + 1;
+      this.scores.forEach(score => {
+        if (physicsSubjects.includes(score.subject)) {
+          subjectMap['物理类']++;
+        } else if (historySubjects.includes(score.subject)) {
+          subjectMap['历史类']++;
         }
       });
       

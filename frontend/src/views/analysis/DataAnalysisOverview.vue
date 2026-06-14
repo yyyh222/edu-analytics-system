@@ -120,7 +120,7 @@
 <script>
 import { ref, onMounted } from 'vue';
 import { Chart, registerables } from 'chart.js';
-import { generateScores, generateStudents, generateTeachers, generateTeacherSemesterRecords } from '../../data/mockData.js';
+import axios from 'axios';
 
 Chart.register(...registerables);
 
@@ -143,31 +143,58 @@ export default {
     let biasChartInstance = null;
 
     const loadData = () => {
-      scores.value = generateScores();
-      students.value = generateStudents();
-      teachers.value = generateTeachers();
-      teacherRecords.value = generateTeacherSemesterRecords();
-      
-      studentStats.value.total = students.value.length;
-      teacherStats.value.total = teachers.value.length;
-      
-      const classes = [...new Set(scores.value.map(s => `${s.grade}${s.class}`))];
-      classStats.value.total = classes.length;
-      
-      const semesterScores = scores.value.filter(s => s.semester === '高一上');
-      if (semesterScores.length > 0) {
-        const avgScore = Math.round(semesterScores.reduce((sum, s) => sum + s.score, 0) / semesterScores.length);
-        classStats.value.avgScore = avgScore;
-        classStats.value.excellentRate = Math.round((semesterScores.filter(s => s.score >= 85).length / semesterScores.length) * 100);
-        classStats.value.passRate = Math.round((semesterScores.filter(s => s.score >= 60).length / semesterScores.length) * 100);
-      }
-      
-      calculateBiasStats(semesterScores);
-      
-      setTimeout(() => {
-        createGradeChart(semesterScores);
-        createBiasChart(semesterScores);
-      }, 50);
+      axios.get('/api/admin/scores?limit=20000')
+        .then(response => {
+          if (response.data && response.data.success) {
+            scores.value = response.data.scores;
+          }
+        })
+        .catch(error => {
+          console.error('加载成绩数据失败:', error);
+        })
+        .finally(() => {
+          axios.get('/api/admin/students?limit=2000')
+            .then(response => {
+              if (response.data && response.data.success) {
+                students.value = response.data.students;
+              }
+            })
+            .catch(error => {
+              console.error('加载学生数据失败:', error);
+            })
+            .finally(() => {
+              axios.get('/api/admin/teachers?limit=200')
+                .then(response => {
+                  if (response.data && response.data.success) {
+                    teachers.value = response.data.teachers;
+                  }
+                })
+                .catch(error => {
+                  console.error('加载教师数据失败:', error);
+                })
+                .finally(() => {
+                  studentStats.value.total = students.value.length;
+                  teacherStats.value.total = teachers.value.length;
+                  
+                  const classes = [...new Set(scores.value.map(s => `${s.grade}${String(s.class_id).padStart(2, '0')}`))];
+                  classStats.value.total = classes.length;
+                  
+                  if (scores.value.length > 0) {
+                    const avgScore = Math.round(scores.value.reduce((sum, s) => sum + s.score, 0) / scores.value.length);
+                    classStats.value.avgScore = avgScore;
+                    classStats.value.excellentRate = Math.round((scores.value.filter(s => s.score >= 85).length / scores.value.length) * 100);
+                    classStats.value.passRate = Math.round((scores.value.filter(s => s.score >= 60).length / scores.value.length) * 100);
+                  }
+                  
+                  calculateBiasStats(scores.value);
+                  
+                  setTimeout(() => {
+                    createGradeChart(scores.value);
+                    createBiasChart(scores.value);
+                  }, 50);
+                });
+              });
+        });
     };
 
     const calculateBiasStats = (semesterScores) => {

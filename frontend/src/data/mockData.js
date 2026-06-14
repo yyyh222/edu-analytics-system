@@ -47,6 +47,8 @@ export function generateStudents(count = 1000) {
   
   students = [];
   const statuses = ['在读', '休学', '退学'];
+  const grades = ['高一', '高二', '高三'];
+  const enrollYears = ['2024', '2023', '2022'];
   
   for (let i = 0; i < count; i++) {
     const isMale = i % 2 === 0;
@@ -59,7 +61,9 @@ export function generateStudents(count = 1000) {
     const day = String(1 + ((i * 7) % 28)).padStart(2, '0');
     const birthDate = `${year}-${month}-${day}`;
     
-    const enrollYear = '2024';
+    const gradeIndex = Math.floor(i / (count / 3)) % 3;
+    const grade = grades[gradeIndex];
+    const enrollYear = enrollYears[gradeIndex];
     
     students.push({
       id: i + 1,
@@ -68,10 +72,11 @@ export function generateStudents(count = 1000) {
       gender: isMale ? '男' : '女',
       birth_date: birthDate,
       enroll_year: enrollYear,
+      grade: grade,
       phone: `13800138${String(i + 1).padStart(3, '0')}`,
       email: `student${2024001 + i}@school.com`,
       address: `某市某区某街道${i + 1}号`,
-      status: statuses[i % 100 === 0 ? Math.floor(Math.random() * 2) + 1 : 0]
+      status: grade === '高三' && i % 10 === 0 ? '毕业' : statuses[i % 100 === 0 ? Math.floor(Math.random() * 2) + 1 : 0]
     });
   }
   
@@ -150,6 +155,10 @@ export function generateTeacherSemesterRecords() {
   return records;
 }
 
+// 当前学期配置 - 可以根据实际情况修改
+const CURRENT_SEMESTER = '高二上'; // 当前是高二上学期
+const semesterOrder = ['高一上', '高一下', '高二上', '高二下', '高三上', '高三下'];
+
 export function generateStudentSemesterRecords() {
   const allStudents = generateStudents();
   const allTeachers = generateTeachers();
@@ -158,6 +167,9 @@ export function generateStudentSemesterRecords() {
   const tracks = ['物理类', '历史类'];
   
   const headTeacherCandidates = allTeachers.filter(t => t.subject === '语文' || t.subject === '数学');
+  
+  // 获取当前学期在学期序列中的索引
+  const currentSemesterIndex = semesterOrder.indexOf(CURRENT_SEMESTER);
   
   const records = [];
   let recordId = 1;
@@ -169,10 +181,19 @@ export function generateStudentSemesterRecords() {
     const teacherId = headTeacherCandidates[teacherIdx].teacher_id;
     const studentTrack = tracks[studentIdx % tracks.length];
     
-    for (let semIdx = 0; semIdx < semesters.length; semIdx++) {
+    // 根据学生当前年级确定应该有多少个学期记录（不超过当前学期）
+    // 高一学生：最多到高一结束（索引1）
+    // 高二学生：最多到高二结束（索引3）
+    // 高三学生：最多到高三结束（索引5）
+    const gradeMaxIndex = student.grade === '高一' ? 1 : (student.grade === '高二' ? 3 : 5);
+    // 实际最大索引 = min(年级最大索引, 当前学期索引)
+    const maxSemesterIndex = Math.min(gradeMaxIndex, currentSemesterIndex) + 1; // +1因为是闭区间
+    
+    for (let semIdx = 0; semIdx < maxSemesterIndex; semIdx++) {
       const gradeIdx = Math.floor(semIdx / 2);
       let track = '不分科';
       
+      // 高一下学期开始分科
       if (semIdx >= 1) {
         track = studentTrack;
       }
@@ -246,7 +267,37 @@ export function generateScores() {
   };
   
   allStudents.forEach((student) => {
-    semesters.forEach((semester) => {
+    // 根据学生当前年级和当前学期确定应该生成哪些学期的成绩
+    // 逻辑：学生只有已经结束的学期才有成绩
+    // 例如：当前是高二上学期（索引2）
+    // - 高一学生：正在读高一，有高一上成绩（索引0），高一下还没结束
+    // - 高二学生：刚进入高二上，只有高一的成绩（索引0,1），高二上还没结束
+    // - 高三学生：正在读高三，有高一和高二的成绩（索引0,1,2,3）
+    
+    // 获取学生当前年级对应的起始学期索引
+    const gradeStartIndex = student.grade === '高一' ? 0 : (student.grade === '高二' ? 2 : 4);
+    
+    // 确定学生有成绩的学期范围（只包含已经结束的学期）
+    const semesterIndices = [];
+    
+    // 当前学期的上一学期结束索引（已经结束的学期）
+    const lastCompletedSemesterIndex = currentSemesterIndex - 1;
+    
+    // 学生能有的最大学期索引（不超过当前年级能达到的最大学期）
+    const gradeMaxIndex = student.grade === '高一' ? 1 : (student.grade === '高二' ? 3 : 5);
+    
+    // 实际有成绩的最后学期索引
+    const actualLastIndex = Math.min(lastCompletedSemesterIndex, gradeMaxIndex);
+    
+    // 如果实际最后索引 >= 0，则生成从0到该索引的所有学期成绩
+    if (actualLastIndex >= 0) {
+      for (let i = 0; i <= actualLastIndex; i++) {
+        semesterIndices.push(i);
+      }
+    }
+    
+    semesterIndices.forEach((semIdx) => {
+      const semester = semesters[semIdx];
       const subjects = getSubjectsForSemester(semester);
       const studentIdx = parseInt(student.student_id) - 2024001;
       const classNum = Math.floor(studentIdx / 40) + 1;

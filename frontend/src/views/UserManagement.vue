@@ -133,7 +133,7 @@ export default {
   methods: {
     async fetchUsers() {
       try {
-        const response = await axios.get('http://127.0.0.1:5000/api/admin/users');
+        const response = await axios.get('/api/admin/users');
         if (response.data.success) {
           this.users = response.data.users;
         }
@@ -143,7 +143,7 @@ export default {
     },
     async addUser() {
       try {
-        const response = await axios.post('http://127.0.0.1:5000/api/admin/users', this.newUser);
+        const response = await axios.post('/api/admin/users', this.newUser);
         if (response.data.success) {
           this.showAddModal = false;
           this.newUser = {
@@ -174,7 +174,7 @@ export default {
     },
     async updateUser() {
       try {
-        const response = await axios.put(`http://127.0.0.1:5000/api/admin/users/${this.editUserForm.id}`, {
+        const response = await axios.put(`/api/admin/users/${this.editUserForm.id}`, {
           password: this.editUserForm.password,
           role: this.editUserForm.role,
           name: this.editUserForm.name
@@ -194,7 +194,7 @@ export default {
     async deleteUser(userId) {
       if (confirm('确定要删除这个用户吗？')) {
         try {
-          const response = await axios.delete(`http://127.0.0.1:5000/api/admin/users/${userId}`);
+          const response = await axios.delete(`/api/admin/users/${userId}`);
           if (response.data.success) {
             this.fetchUsers();
             alert('用户删除成功');

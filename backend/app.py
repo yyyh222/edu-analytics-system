@@ -309,10 +309,13 @@ class StudentScoresAPI(Resource):
         try:
             with conn.cursor() as cursor:
                 sql = """
-                SELECT c.course_name, s.score, s.semester
+                SELECT sub.subject_name, s.score, sub.full_score, 
+                       e.exam_name, e.exam_type, e.semester, e.exam_date
                 FROM scores s
-                JOIN courses c ON s.course_id = c.id
+                JOIN subjects sub ON s.subject_id = sub.id
+                JOIN exams e ON s.exam_id = e.id
                 WHERE s.student_id = %s
+                ORDER BY e.exam_date DESC
                 """
                 cursor.execute(sql, (student_id,))
                 scores = cursor.fetchall()
@@ -346,6 +349,85 @@ class TeacherCoursesAPI(Resource):
         finally:
             conn.close()
 
+# 获取教师所教班级列表API
+@ns_teacher.route('/classes')
+class TeacherClassesAPI(Resource):
+    @api.doc(responses={200: '成功'}, params={'teacher_id': '教师ID'})
+    def get(self):
+        """获取教师所教班级列表"""
+        teacher_id = request.args.get('teacher_id')
+        
+        conn = get_db_connection()
+        try:
+            with conn.cursor() as cursor:
+                sql = """
+                SELECT tc.class_id, c.class_name, tc.subject
+                FROM teacher_classes tc
+                JOIN classes c ON tc.class_id = c.class_id
+                WHERE tc.teacher_id = %s
+                """
+                cursor.execute(sql, (teacher_id,))
+                classes = cursor.fetchall()
+                return jsonify({'success': True, 'classes': classes})
+        finally:
+            conn.close()
+
+# 获取教师班级成绩API
+@ns_teacher.route('/scores')
+class TeacherScoresAPI(Resource):
+    @api.doc(responses={200: '成功'}, params={'teacher_id': '教师ID', 'class_id': '班级ID(可选)', 'exam_id': '考试ID(可选)'})
+    def get(self):
+        """获取教师所教班级的成绩（权限控制：只能查看自己班级的成绩）"""
+        teacher_id = request.args.get('teacher_id')
+        class_id = request.args.get('class_id')
+        exam_id = request.args.get('exam_id')
+        
+        conn = get_db_connection()
+        try:
+            with conn.cursor() as cursor:
+                # 先获取教师所教的班级列表
+                cursor.execute("SELECT class_id FROM teacher_classes WHERE teacher_id = %s", (teacher_id,))
+                teacher_classes = [row['class_id'] for row in cursor.fetchall()]
+                
+                if not teacher_classes:
+                    return jsonify({'success': True, 'scores': [], 'message': '该教师暂未分配班级'})
+                
+                # 构建班级列表条件
+                class_list = ','.join(map(str, teacher_classes))
+                
+                # 查询成绩
+                sql = f"""
+                SELECT s.student_id, stu.name as student_name, stu.student_no,
+                       sub.subject_name, s.score, sub.full_score,
+                       e.exam_name, e.exam_type, e.semester, e.exam_date,
+                       c.class_name
+                FROM scores s
+                JOIN students stu ON s.student_id = stu.student_id
+                JOIN subjects sub ON s.subject_id = sub.id
+                JOIN exams e ON s.exam_id = e.id
+                JOIN classes c ON s.class_id = c.class_id
+                WHERE s.class_id IN ({class_list})
+                """
+                
+                params = []
+                
+                if class_id and int(class_id) in teacher_classes:
+                    sql += " AND s.class_id = %s"
+                    params.append(class_id)
+                
+                if exam_id:
+                    sql += " AND s.exam_id = %s"
+                    params.append(exam_id)
+                
+                sql += " ORDER BY e.exam_date DESC, c.class_name, stu.student_no"
+                
+                cursor.execute(sql, params)
+                scores = cursor.fetchall()
+                
+                return jsonify({'success': True, 'scores': scores})
+        finally:
+            conn.close()
+
 # 获取管理员数据API
 @ns_admin.route('/dashboard')
 class AdminDashboardAPI(Resource):
@@ -373,6 +455,112 @@ class AdminDashboardAPI(Resource):
                     'course_count': course_count,
                     'avg_score': avg_score
                 })
+        finally:
+            conn.close()
+
+# 获取考试列表API
+@ns_scores.route('/exams')
+class ExamListAPI(Resource):
+    @api.doc(responses={200: '成功'}, params={'grade': '年级'})
+    def get(self):
+        """获取考试列表"""
+        grade = request.args.get('grade')
+        
+        conn = get_db_connection()
+        try:
+            with conn.cursor() as cursor:
+                if grade:
+                    sql = "SELECT * FROM exams WHERE grade = %s ORDER BY exam_date DESC"
+                    cursor.execute(sql, (grade,))
+                else:
+                    sql = "SELECT * FROM exams ORDER BY exam_date DESC"
+                    cursor.execute(sql)
+                exams = cursor.fetchall()
+                return jsonify({'success': True, 'exams': exams})
+        finally:
+            conn.close()
+
+# 获取科目列表API
+@ns_scores.route('/subjects')
+class SubjectListAPI(Resource):
+    @api.doc(responses={200: '成功'})
+    def get(self):
+        """获取科目列表"""
+        conn = get_db_connection()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT * FROM subjects ORDER BY id")
+                subjects = cursor.fetchall()
+                return jsonify({'success': True, 'subjects': subjects})
+        finally:
+            conn.close()
+
+# 获取学生成绩趋势API
+@ns_analysis.route('/student/trend')
+class StudentTrendAPI(Resource):
+    @api.doc(responses={200: '成功'}, params={'student_id': '学生ID', 'subject_id': '科目ID(可选)'})
+    def get(self):
+        """获取学生成绩趋势"""
+        student_id = request.args.get('student_id')
+        subject_id = request.args.get('subject_id')
+        
+        conn = get_db_connection()
+        try:
+            with conn.cursor() as cursor:
+                sql = """
+                SELECT e.exam_name, e.exam_date, e.semester, 
+                       sub.subject_name, s.score, sub.full_score
+                FROM scores s
+                JOIN subjects sub ON s.subject_id = sub.id
+                JOIN exams e ON s.exam_id = e.id
+                WHERE s.student_id = %s
+                """
+                params = [student_id]
+                
+                if subject_id:
+                    sql += " AND s.subject_id = %s"
+                    params.append(subject_id)
+                
+                sql += " ORDER BY e.exam_date ASC"
+                cursor.execute(sql, params)
+                trend = cursor.fetchall()
+                return jsonify({'success': True, 'trend': trend})
+        finally:
+            conn.close()
+
+# 获取班级成绩统计API
+@ns_analysis.route('/class/statistics')
+class ClassStatisticsAPI(Resource):
+    @api.doc(responses={200: '成功'}, params={'class_id': '班级ID', 'exam_id': '考试ID'})
+    def get(self):
+        """获取班级成绩统计"""
+        class_id = request.args.get('class_id')
+        exam_id = request.args.get('exam_id')
+        
+        conn = get_db_connection()
+        try:
+            with conn.cursor() as cursor:
+                sql = """
+                SELECT sub.subject_name, 
+                       AVG(s.score) as avg_score,
+                       MAX(s.score) as max_score,
+                       MIN(s.score) as min_score,
+                       COUNT(s.id) as student_count,
+                       SUM(CASE WHEN s.score >= sub.full_score * 0.6 THEN 1 ELSE 0 END) as pass_count
+                FROM scores s
+                JOIN subjects sub ON s.subject_id = sub.id
+                WHERE s.class_id = %s
+                """
+                params = [class_id]
+                
+                if exam_id:
+                    sql += " AND s.exam_id = %s"
+                    params.append(exam_id)
+                
+                sql += " GROUP BY s.subject_id, sub.subject_name, sub.full_score"
+                cursor.execute(sql, params)
+                stats = cursor.fetchall()
+                return jsonify({'success': True, 'statistics': stats})
         finally:
             conn.close()
 
@@ -1800,13 +1988,6 @@ def get_all_students():
     
     功能说明：
         获取所有学生信息，支持分页查询和模糊搜索。
-        通过student_classes表关联获取学生当前所在班级信息。
-    
-    业务逻辑：
-        1. 支持按学生姓名或学号进行模糊搜索
-        2. 使用分页参数控制返回数据量
-        3. 通过student_classes表获取学生最新的班级信息（高三下学期）
-        4. 特殊处理：对于未读到高三的学生，自动查找其所在学期的班级
     
     参数说明：
         page (int, 可选)：页码，默认值为1
@@ -1822,21 +2003,14 @@ def get_all_students():
                     "name": "张三",
                     "student_no": "G20240001",
                     "track": "理科",
-                    "class_name": "高三(1)班"
+                    "grade": "高三",
+                    "status": "在读",
+                    "enrollment_date": "2024-09-01",
+                    "graduation_date": "2027-06-30"
                 }
             ],
             "total": 1000
         }
-    
-    数据库表关联：
-        - students表：存储学生基本信息
-        - student_classes表：记录学生班级分配历史（多学期）
-        - classes表：存储班级信息
-    
-    设计考虑：
-        使用LEFT JOIN处理学生可能尚未分配班级的情况，
-        通过semester字段筛选最新的班级信息，
-        支持文理分科后的学生追踪。
     """
     conn = get_db_connection()
     try:
@@ -1845,27 +2019,22 @@ def get_all_students():
         search = request.args.get('search', '')
         offset = (page - 1) * limit
         
-        with conn.cursor() as cursor:
-            # 使用JOIN获取每个学生的最新班级（高三下学期）
-            # 业务背景：学生从高一到高三会经历文理分科，需要追踪最新班级
+        with conn.cursor(pymysql.cursors.DictCursor) as cursor:
             if search:
                 sql = """
-                SELECT s.student_id, s.name, s.student_no, s.track, c.class_name
+                SELECT s.student_id, s.name, s.student_no, s.track, s.grade, s.status,
+                       s.enrollment_date, s.graduation_date
                 FROM students s
-                LEFT JOIN student_classes sc ON s.student_id = sc.student_id
-                LEFT JOIN classes c ON sc.class_id = c.class_id
-                WHERE sc.semester = '高三下' AND (s.name LIKE %s OR s.student_no LIKE %s)
+                WHERE s.name LIKE %s OR s.student_no LIKE %s
                 ORDER BY s.student_id DESC
                 LIMIT %s OFFSET %s
                 """
                 cursor.execute(sql, (f'%{search}%', f'%{search}%', limit, offset))
             else:
                 sql = """
-                SELECT s.student_id, s.name, s.student_no, s.track, c.class_name
+                SELECT s.student_id, s.name, s.student_no, s.track, s.grade, s.status,
+                       s.enrollment_date, s.graduation_date
                 FROM students s
-                LEFT JOIN student_classes sc ON s.student_id = sc.student_id
-                LEFT JOIN classes c ON sc.class_id = c.class_id
-                WHERE sc.semester = '高三下'
                 ORDER BY s.student_id DESC
                 LIMIT %s OFFSET %s
                 """
@@ -2048,7 +2217,50 @@ def get_all_teachers():
     finally:
         conn.close()
 
-# 添加教师API
+@app.route('/api/admin/teacher-classes', methods=['GET'])
+def get_all_teacher_classes():
+    conn = get_db_connection()
+    try:
+        limit = int(request.args.get('limit', 500))
+        
+        with conn.cursor() as cursor:
+            sql = """
+            SELECT tc.*, t.name as teacher_name, t.subjects as teacher_subjects
+            FROM teacher_classes tc
+            LEFT JOIN teachers t ON tc.teacher_id = t.teacher_id
+            LEFT JOIN classes c ON tc.class_id = c.class_id
+            LIMIT %s
+            """
+            cursor.execute(sql, (limit,))
+            records = cursor.fetchall()
+            
+            # 构建返回数据，包含班级名称
+            result = []
+            for record in records:
+                class_id = record['class_id']
+                # 根据班级ID确定年级：1-20=高一, 21-40=高二, 41-60=高三
+                class_num = int(class_id)
+                if class_num <= 20:
+                    grade = '高一'
+                elif class_num <= 40:
+                    grade = '高二'
+                else:
+                    grade = '高三'
+                class_name = f"{grade}{int(class_id):02d}"
+                
+                result.append({
+                    'teacher_id': record['teacher_id'],
+                    'teacher_name': record['teacher_name'],
+                    'class_id': class_id,
+                    'class_name': class_name,
+                    'subject': record['subject'],
+                    'is_homeroom': record.get('is_homeroom', 0)
+                })
+            
+            return jsonify({'success': True, 'records': result, 'total': len(result)})
+    finally:
+        conn.close()
+
 @app.route('/api/admin/teachers', methods=['POST'])
 def add_teacher():
     data = request.get_json()
@@ -2274,7 +2486,7 @@ def admin_get_all_scores():
         with conn.cursor() as cursor:
             sql = """
             SELECT s.score_id, s.student_id, st.name as student_name, s.subject, 
-                   s.score, s.full_score, s.semester, s.class_id
+                   s.score, s.full_score, s.semester, s.class_id, st.grade
             FROM scores s
             LEFT JOIN students st ON s.student_id = st.student_id
             WHERE 1=1
@@ -2296,6 +2508,10 @@ def admin_get_all_scores():
             
             cursor.execute(sql, params)
             scores = cursor.fetchall()
+            
+            # 将 score 字段转换为浮点数
+            for score in scores:
+                score['score'] = float(score['score'])
             
             # 获取总数
             count_sql = "SELECT COUNT(*) as total FROM scores WHERE 1=1"

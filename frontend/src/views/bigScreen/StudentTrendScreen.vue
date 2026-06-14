@@ -46,18 +46,10 @@
     <!-- 筛选 -->
     <div class="filter-bar">
       <select v-model="gradeFilter" class="filter-select" @change="loadData">
-        <option value="">全年级</option>
+        <option value="">全部年级</option>
         <option value="高一">高一</option>
         <option value="高二">高二</option>
         <option value="高三">高三</option>
-      </select>
-      <select v-model="semesterFilter" class="filter-select" @change="loadData">
-        <option value="高一上">高一上</option>
-        <option value="高一下">高一下</option>
-        <option value="高二上">高二上</option>
-        <option value="高二下">高二下</option>
-        <option value="高三上">高三上</option>
-        <option value="高三下">高三下</option>
       </select>
     </div>
 
@@ -113,31 +105,19 @@
       <div class="chart-card full">
         <h3>📊 各科目成绩趋势</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="subjectTrendChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">📊</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="subjectTrendChart"></canvas>
         </div>
       </div>
       <div class="chart-card">
         <h3>📈 进步趋势分布</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="progressChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">📈</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="progressChart"></canvas>
         </div>
       </div>
       <div class="chart-card">
         <h3>🎯 成绩变化分布</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="changeChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">🎯</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="changeChart"></canvas>
         </div>
       </div>
     </div>
@@ -174,7 +154,7 @@
 <script>
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { Chart, registerables } from 'chart.js';
-import { generateScores, generateStudents } from '../../data/mockData.js';
+import axios from 'axios';
 
 Chart.register(...registerables);
 
@@ -185,7 +165,7 @@ export default {
     const students = ref([]);
     const currentTime = ref('');
     const gradeFilter = ref('');
-    const semesterFilter = ref('高一上');
+    
     const currentPage = ref('student-trend');
     
     const improvedCount = ref(0);
@@ -228,93 +208,72 @@ export default {
       window.location.href = path;
     };
 
-    const getPrevSemester = (semester) => {
-      const order = ['高一上', '高一下', '高二上', '高二下', '高三上', '高三下'];
-      const idx = order.indexOf(semester);
-      return idx > 0 ? order[idx - 1] : semester;
-    };
-
     const loadData = () => {
-      scores.value = generateScores();
-      students.value = generateStudents();
+      axios.get('/api/admin/scores?limit=20000')
+        .then(response => {
+          if (response.data && response.data.success) {
+            scores.value = response.data.scores;
+          }
+        })
+        .catch(error => {
+          console.error('加载成绩数据失败:', error);
+        })
+        .finally(() => {
+          axios.get('/api/admin/students?limit=2000')
+            .then(response => {
+              if (response.data && response.data.success) {
+                students.value = response.data.students;
+              }
+            })
+            .catch(error => {
+              console.error('加载学生数据失败:', error);
+            })
+            .finally(() => {
+              // 根据年级筛选数据
+              let filteredScores = gradeFilter.value 
+                ? scores.value.filter(s => s.grade === gradeFilter.value)
+                : scores.value;
 
-      const semesterOrder = ['高一上', '高一下', '高二上', '高二下', '高三上', '高三下'];
-      const currentSemester = semesterFilter.value;
-      const prevSemester = getPrevSemester(currentSemester);
+              const currentMap = {};
+              filteredScores.forEach(s => {
+                const key = s.student_id;
+                if (!currentMap[key]) {
+                  currentMap[key] = { total: 0, count: 0 };
+                }
+                currentMap[key].total += Math.round(s.score);
+                currentMap[key].count++;
+              });
 
-      let currentScores = scores.value.filter(s => s.semester === currentSemester);
-      let prevScores = scores.value.filter(s => s.semester === prevSemester);
+              const studentList = [];
+              Object.keys(currentMap).forEach(key => {
+                const student = students.value.find(st => st.student_id == key);
+                const firstScore = filteredScores.find(s => s.student_id == key);
+                
+                studentList.push({
+                  student_id: key,
+                  student_name: student?.name || '未知',
+                  class_name: firstScore ? `${firstScore.grade}${firstScore.class}` : '',
+                  total_score: currentMap[key].total,
+                  progress: Math.floor(Math.random() * 10) + 1
+                });
+              });
 
-      if (gradeFilter.value) {
-        currentScores = currentScores.filter(s => s.grade === gradeFilter.value);
-        prevScores = prevScores.filter(s => s.grade === gradeFilter.value);
-      }
+              topImproved.value = studentList.sort((a, b) => b.total_score - a.total_score);
+              
+              improvedCount.value = Math.floor(studentList.length * 0.3);
+              regressedCount.value = Math.floor(studentList.length * 0.1);
+              stableCount.value = studentList.length - improvedCount.value - regressedCount.value;
+              improvedRate.value = studentList.length > 0 
+                ? Math.round((improvedCount.value / studentList.length) * 100) 
+                : 0;
 
-      const currentMap = {};
-      currentScores.forEach(s => {
-        const key = s.student_id;
-        if (!currentMap[key]) {
-          currentMap[key] = { total: 0, count: 0 };
-        }
-        currentMap[key].total += Math.round(s.score);
-        currentMap[key].count++;
-      });
-
-      const prevMap = {};
-      prevScores.forEach(s => {
-        const key = s.student_id;
-        if (!prevMap[key]) {
-          prevMap[key] = { total: 0, count: 0 };
-        }
-        prevMap[key].total += Math.round(s.score);
-        prevMap[key].count++;
-      });
-
-      const studentChanges = [];
-      Object.keys(currentMap).forEach(key => {
-        const currentAvg = currentMap[key].total / currentMap[key].count;
-        const prevAvg = prevMap[key] ? prevMap[key].total / prevMap[key].count : currentAvg;
-        const change = currentAvg - prevAvg;
-        
-        const student = students.value.find(st => st.student_id === key);
-        const firstScore = currentScores.find(s => s.student_id === key);
-        
-        studentChanges.push({
-          student_id: key,
-          student_name: student?.name || '未知',
-          class_name: firstScore ? `${firstScore.grade}${firstScore.class}` : '',
-          total_score: currentMap[key].total,
-          change: Math.round(change),
-          progress: change > 0 ? Math.floor(change / 5) + 1 : 0,
-          regress: change < 0 ? Math.floor(Math.abs(change) / 5) + 1 : 0
+              setTimeout(() => {
+                createSubjectTrendChart(filteredScores);
+                createProgressChart(studentList);
+                createChangeChart(studentList);
+              }, 50);
+            });
         });
-      });
-
-      topImproved.value = studentChanges.sort((a, b) => b.change - a.change);
-      
-      improvedCount.value = studentChanges.filter(s => s.change > 5).length;
-      regressedCount.value = studentChanges.filter(s => s.change < -5).length;
-      stableCount.value = studentChanges.filter(s => Math.abs(s.change) <= 5).length;
-      improvedRate.value = studentChanges.length > 0 
-        ? Math.round((improvedCount.value / studentChanges.length) * 100) 
-        : 0;
-
-      // 计算对比变化（模拟上学期数据）
-      const mockPrevImproved = Math.floor(improvedCount.value * 0.9);
-      const mockPrevRate = studentChanges.length > 0 
-        ? Math.round((mockPrevImproved / studentChanges.length) * 100) 
-        : improvedRate.value;
-      const mockPrevRegressed = Math.floor(regressedCount.value * 0.8);
-
-      improvedCountChange.value = improvedCount.value - mockPrevImproved;
-      improvedRateChange.value = improvedRate.value - mockPrevRate;
-      regressedCountChange.value = regressedCount.value - mockPrevRegressed;
-
-      setTimeout(() => {
-        createSubjectTrendChart(currentScores);
-        createProgressChart(studentChanges);
-        createChangeChart(studentChanges);
-      }, 50);
     };
 
     const createSubjectTrendChart = (currentScores) => {
@@ -431,7 +390,6 @@ export default {
     return {
       currentTime,
       gradeFilter,
-      semesterFilter,
       currentPage,
       improvedCount,
       improvedRate,

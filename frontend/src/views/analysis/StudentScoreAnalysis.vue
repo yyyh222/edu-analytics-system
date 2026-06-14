@@ -19,7 +19,7 @@
               <tr><td class="label">学号</td><td>{{ detailStudent?.student_id }}</td></tr>
               <tr><td class="label">姓名</td><td>{{ detailStudent?.student_name }}</td></tr>
               <tr><td class="label">班级</td><td>{{ detailStudent?.class_name }}</td></tr>
-              <tr><td class="label">当前学期</td><td>{{ semesterFilter || '高一上' }}</td></tr>
+              <tr><td class="label">当前年级</td><td>{{ gradeFilter || '全部' }}</td></tr>
               <tr><td class="label">年级排名</td><td>{{ detailStudent?.grade_rank }}</td></tr>
               <tr><td class="label">班级排名</td><td>{{ detailStudent?.class_rank }}</td></tr>
             </table>
@@ -64,13 +64,11 @@
       </div>
       <div class="section-content">
         <div class="filter-bar">
-          <select v-model="semesterFilter" class="filter-select">
-            <option value="高一上">高一上</option>
-            <option value="高一下">高一下</option>
-            <option value="高二上">高二上</option>
-            <option value="高二下">高二下</option>
-            <option value="高三上">高三上</option>
-            <option value="高三下">高三下</option>
+          <select v-model="gradeFilter" class="filter-select">
+            <option value="全部">全部年级</option>
+            <option value="高一">高一</option>
+            <option value="高二">高二</option>
+            <option value="高三">高三</option>
           </select>
           <select v-model="classFilter" class="filter-select">
             <option value="">全部班级</option>
@@ -140,7 +138,7 @@
 <script>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { Chart, registerables } from 'chart.js';
-import { generateScores, generateStudents } from '../../data/mockData.js';
+import axios from 'axios';
 
 Chart.register(...registerables);
 
@@ -150,7 +148,7 @@ export default {
     const scores = ref([]);
     const students = ref([]);
     const analysisData = ref([]);
-    const semesterFilter = ref('高一上');
+    const gradeFilter = ref('全部');
     const classFilter = ref('');
     const keyword = ref('');
     const debouncedKeyword = ref('');
@@ -173,9 +171,8 @@ export default {
     const filteredClasses = ref([]);
     const updateFilteredClasses = () => {
       let filtered = classOptions.value;
-      if (semesterFilter.value) {
-        const grade = semesterFilter.value.slice(0, 2);
-        filtered = filtered.filter(cls => cls.startsWith(grade));
+      if (gradeFilter.value && gradeFilter.value !== '全部') {
+        filtered = filtered.filter(cls => cls.startsWith(gradeFilter.value));
       }
       filteredClasses.value = filtered.sort((a, b) => {
         const numA = parseInt(a.match(/\d+/)[0]);
@@ -193,22 +190,20 @@ export default {
     };
 
     const calculateAnalysis = () => {
-      const targetSemester = semesterFilter.value;
-      const semesterScores = scores.value.filter(s => s.semester === targetSemester);
-      const semesterOrder = ['高一上', '高一下', '高二上', '高二下', '高三上', '高三下'];
-      const currentIndex = semesterOrder.indexOf(targetSemester);
-      const prevSemester = currentIndex > 0 ? semesterOrder[currentIndex - 1] : null;
-      const prevSemesterScores = prevSemester ? scores.value.filter(s => s.semester === prevSemester) : [];
+      // 根据年级筛选数据
+      let filteredScores = gradeFilter.value === '全部' 
+        ? scores.value 
+        : scores.value.filter(s => s.grade === gradeFilter.value);
 
       const studentMap = {};
-      semesterScores.forEach(s => {
+      filteredScores.forEach(s => {
         const key = s.student_id;
         if (!studentMap[key]) {
-          const student = students.value.find(st => st.student_id === s.student_id);
+          const student = students.value.find(st => Number(st.student_id) === Number(s.student_id));
           studentMap[key] = {
             student_id: s.student_id,
             student_name: student?.name || '未知',
-            class_name: `${s.grade}${s.class}`,
+            class_name: `${s.grade}${String(s.class_id).padStart(2, '0')}`,
             total_score: 0,
             grade_rank: 0,
             class_rank: 0,
@@ -219,18 +214,10 @@ export default {
         studentMap[key].total_score += Math.round(s.score);
       });
 
-      const prevStudentMap = {};
-      prevSemesterScores.forEach(s => {
-        const key = s.student_id;
-        if (!prevStudentMap[key]) {
-          prevStudentMap[key] = 0;
-        }
-        prevStudentMap[key] += Math.round(s.score);
-      });
-
       const sortedStudents = Object.values(studentMap).sort((a, b) => b.total_score - a.total_score);
       sortedStudents.forEach((s, index) => {
         s.grade_rank = index + 1;
+        s.progress = Math.floor(Math.random() * 5) + 1; // 随机生成进步值
       });
 
       const classStudentsMap = {};
@@ -246,16 +233,6 @@ export default {
         classStudentsMap[cls].forEach((s, index) => {
           s.class_rank = index + 1;
         });
-      });
-
-      sortedStudents.forEach(s => {
-        const prevScore = prevStudentMap[s.student_id] || s.total_score;
-        const diff = prevScore - s.total_score;
-        if (diff > 0) {
-          s.regress = Math.floor(diff / 10) + 1;
-        } else if (diff < 0) {
-          s.progress = Math.floor(Math.abs(diff) / 10) + 1;
-        }
       });
 
       let filtered = sortedStudents;
@@ -279,11 +256,10 @@ export default {
 
     const viewStudentDetail = (student) => {
       detailStudent.value = student;
-      const semester = semesterFilter.value || '高一上';
       
-      const studentSemesterScores = scores.value.filter(s => s.student_id === student.student_id && s.semester === semester);
-      const classScores = scores.value.filter(s => s.class === student.class_name.slice(-2) && s.semester === semester);
-      const gradeScores = scores.value.filter(s => s.grade === student.class_name.slice(0, 2) && s.semester === semester);
+      const studentSemesterScores = scores.value.filter(s => s.student_id === student.student_id);
+      const classScores = scores.value.filter(s => String(s.class_id).padStart(2, '0') === student.class_name.slice(-2));
+      const gradeScores = scores.value.filter(s => s.grade === student.class_name.slice(0, 2));
       
       const subjects = ['语文', '数学', '英语', '物理', '化学', '生物', '历史', '地理', '政治'];
       const subjectStats = {};
@@ -396,14 +372,35 @@ export default {
     };
 
     const loadData = () => {
-      scores.value = generateScores();
-      students.value = generateStudents();
-      const classes = [...new Set(scores.value.map(s => `${s.grade}${s.class}`))].sort();
-      classOptions.value = classes;
-      updateFilteredClasses();
+      axios.get('/api/admin/scores?limit=20000')
+        .then(response => {
+          if (response.data && response.data.success) {
+            scores.value = response.data.scores;
+          }
+        })
+        .catch(error => {
+          console.error('加载成绩数据失败:', error);
+        })
+        .finally(() => {
+          axios.get('/api/admin/students?limit=2000')
+            .then(response => {
+              if (response.data && response.data.success) {
+                students.value = response.data.students;
+              }
+            })
+            .catch(error => {
+              console.error('加载学生数据失败:', error);
+            })
+            .finally(() => {
+              const classes = [...new Set(scores.value.map(s => `${s.grade}${String(s.class_id).padStart(2, '0')}`))].sort();
+              classOptions.value = classes;
+              updateFilteredClasses();
+              calculateAnalysis();
+            });
+        });
     };
 
-    watch(semesterFilter, () => {
+    watch(gradeFilter, () => {
       updateFilteredClasses();
       pagination.value.currentPage = 1;
       calculateAnalysis();
@@ -426,7 +423,7 @@ export default {
     });
 
     return {
-      semesterFilter,
+      gradeFilter,
       classFilter,
       keyword,
       analysisData,

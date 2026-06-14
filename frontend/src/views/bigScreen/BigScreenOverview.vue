@@ -45,13 +45,11 @@
 
     <!-- 筛选器 -->
     <div class="filter-bar">
-      <select v-model="semesterFilter" class="filter-select" @change="loadData">
-        <option value="高一上">高一上</option>
-        <option value="高一下">高一下</option>
-        <option value="高二上">高二上</option>
-        <option value="高二下">高二下</option>
-        <option value="高三上">高三上</option>
-        <option value="高三下">高三下</option>
+      <select v-model="gradeFilter" class="filter-select" @change="loadData">
+        <option value="全部">全部年级</option>
+        <option value="高一">高一</option>
+        <option value="高二">高二</option>
+        <option value="高三">高三</option>
       </select>
     </div>
 
@@ -116,41 +114,25 @@
       <div class="chart-card large">
         <h3>📈 各科成绩分布</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="subjectChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">📊</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="subjectChart"></canvas>
         </div>
       </div>
       <div class="chart-card">
         <h3>🏆 年级排名TOP10</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="rankChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">🎯</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="rankChart"></canvas>
         </div>
       </div>
       <div class="chart-card">
         <h3>🎯 偏科科目分布</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="biasChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">🎯</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="biasChart"></canvas>
         </div>
       </div>
       <div class="chart-card">
         <h3>📊 成绩等级分布</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="gradeChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">📊</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="gradeChart"></canvas>
         </div>
       </div>
     </div>
@@ -160,7 +142,7 @@
 <script>
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { Chart, registerables } from 'chart.js';
-import { generateScores, generateStudents } from '../../data/mockData.js';
+import axios from 'axios';
 
 Chart.register(...registerables);
 
@@ -170,7 +152,7 @@ export default {
     const scores = ref([]);
     const students = ref([]);
     const currentTime = ref('');
-    const semesterFilter = ref('高一上');
+    const gradeFilter = ref('全部');
     const currentPage = ref('overview');
     
     const overallAvgScore = ref(0);
@@ -217,57 +199,71 @@ export default {
     };
 
     const loadData = () => {
-      scores.value = generateScores();
-      students.value = generateStudents();
-      
-      const semesterScores = scores.value.filter(s => s.semester === semesterFilter.value);
-      const prevSemester = getPrevSemester(semesterFilter.value);
-      const prevSemesterScores = scores.value.filter(s => s.semester === prevSemester);
-      
-      const allScores = semesterScores.map(s => s.score);
-      const prevAllScores = prevSemesterScores.map(s => s.score);
-      
-      // 当前学期数据
-      overallAvgScore.value = allScores.length > 0 
-        ? allScores.reduce((sum, s) => sum + s, 0) / allScores.length 
-        : 0;
-      excellentRate.value = allScores.length > 0 
-        ? Math.round((allScores.filter(s => s >= 90).length / allScores.length) * 100) 
-        : 0;
-      passRate.value = allScores.length > 0 
-        ? Math.round((allScores.filter(s => s >= 60).length / allScores.length) * 100) 
-        : 0;
-      failCount.value = allScores.filter(s => s < 60).length;
+      axios.get('/api/admin/scores?limit=20000')
+        .then(response => {
+          if (response.data && response.data.success) {
+            scores.value = response.data.scores;
+          }
+        })
+        .catch(error => {
+          console.error('加载成绩数据失败:', error);
+        })
+        .finally(() => {
+          axios.get('/api/admin/students?limit=2000')
+            .then(response => {
+              if (response.data && response.data.success) {
+                students.value = response.data.students;
+              }
+            })
+            .catch(error => {
+              console.error('加载学生数据失败:', error);
+            })
+            .finally(() => {
+              // 根据年级筛选数据
+              const filteredScores = gradeFilter.value === '全部' 
+                ? scores.value 
+                : scores.value.filter(s => s.grade === gradeFilter.value);
+              
+              const allScores = filteredScores.map(s => s.score);
+              const prevAllScores = []; // 只有一次考试，无前序数据
+              
+              // 当前学期数据
+              overallAvgScore.value = allScores.length > 0 
+                ? allScores.reduce((sum, s) => sum + s, 0) / allScores.length 
+                : 0;
+              excellentRate.value = allScores.length > 0 
+                ? Math.round((allScores.filter(s => s >= 90).length / allScores.length) * 100) 
+                : 0;
+              passRate.value = allScores.length > 0 
+                ? Math.round((allScores.filter(s => s >= 60).length / allScores.length) * 100) 
+                : 0;
+              failCount.value = allScores.filter(s => s < 60).length;
 
-      // 对比上学期数据
-      const prevAvg = prevAllScores.length > 0 
-        ? prevAllScores.reduce((sum, s) => sum + s, 0) / prevAllScores.length 
-        : overallAvgScore.value;
-      const prevExcellent = prevAllScores.length > 0 
-        ? Math.round((prevAllScores.filter(s => s >= 90).length / prevAllScores.length) * 100) 
-        : excellentRate.value;
-      const prevPass = prevAllScores.length > 0 
-        ? Math.round((prevAllScores.filter(s => s >= 60).length / prevAllScores.length) * 100) 
-        : passRate.value;
-      const prevFail = prevAllScores.filter(s => s < 60).length;
+              // 对比上学期数据
+              const prevAvg = prevAllScores.length > 0 
+                ? prevAllScores.reduce((sum, s) => sum + s, 0) / prevAllScores.length 
+                : overallAvgScore.value;
+              const prevExcellent = prevAllScores.length > 0 
+                ? Math.round((prevAllScores.filter(s => s >= 90).length / prevAllScores.length) * 100) 
+                : excellentRate.value;
+              const prevPass = prevAllScores.length > 0 
+                ? Math.round((prevAllScores.filter(s => s >= 60).length / prevAllScores.length) * 100) 
+                : passRate.value;
+              const prevFail = prevAllScores.filter(s => s < 60).length;
 
-      overallAvgChange.value = Math.round((overallAvgScore.value - prevAvg) * 10) / 10;
-      excellentRateChange.value = excellentRate.value - prevExcellent;
-      passRateChange.value = passRate.value - prevPass;
-      failCountChange.value = failCount.value - prevFail;
+              overallAvgChange.value = Math.round((overallAvgScore.value - prevAvg) * 10) / 10;
+              excellentRateChange.value = excellentRate.value - prevExcellent;
+              passRateChange.value = passRate.value - prevPass;
+              failCountChange.value = failCount.value - prevFail;
 
-      setTimeout(() => {
-        createSubjectChart(semesterScores);
-        createRankChart(semesterScores);
-        createBiasChart(semesterScores);
-        createGradeChart(allScores);
-      }, 50);
-    };
-
-    const getPrevSemester = (semester) => {
-      const order = ['高一上', '高一下', '高二上', '高二下', '高三上', '高三下'];
-      const idx = order.indexOf(semester);
-      return idx > 0 ? order[idx - 1] : semester;
+              setTimeout(() => {
+                createSubjectChart(filteredScores);
+                createRankChart(filteredScores);
+                createBiasChart(filteredScores);
+                createGradeChart(allScores);
+              }, 50);
+            });
+        });
     };
 
     const createSubjectChart = (semesterScores) => {
@@ -324,7 +320,7 @@ export default {
         if (!studentMap[key]) {
           studentMap[key] = { name: '', score: 0 };
         }
-        studentMap[key].name = students.value.find(st => st.student_id === s.student_id)?.name || '未知';
+        studentMap[key].name = students.value.find(st => Number(st.student_id) === Number(s.student_id))?.name || '未知';
         studentMap[key].score += Math.round(s.score);
       });
 
@@ -458,7 +454,7 @@ export default {
 
     return {
       currentTime,
-      semesterFilter,
+      gradeFilter,
       currentPage,
       overallAvgScore,
       excellentRate,

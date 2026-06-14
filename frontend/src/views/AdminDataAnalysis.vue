@@ -573,7 +573,7 @@ export default {
       students.value = generateStudents();
       teacherRecords.value = generateTeacherSemesterRecords();
       
-      const classes = [...new Set(scores.value.map(s => `${s.grade}${s.class}`))].sort();
+      const classes = [...new Set(scores.value.map(s => `${s.grade}${String(s.class_id).padStart(2, '0')}`))].sort();
       classOptions.value = classes;
       updateFilteredClasses();
     };
@@ -610,11 +610,11 @@ export default {
       semesterScores.forEach(s => {
         const key = s.student_id;
         if (!studentMap[key]) {
-          const student = students.value.find(st => st.student_id === s.student_id);
+          const student = students.value.find(st => Number(st.student_id) === Number(s.student_id));
           studentMap[key] = {
             student_id: s.student_id,
             student_name: student?.name || '未知',
-            class_name: `${s.grade}${s.class}`,
+            class_name: `${s.grade}${String(s.class_id).padStart(2, '0')}`,
             total_score: 0,
             grade_rank: 0,
             class_rank: 0,
@@ -893,11 +893,11 @@ export default {
       semesterScores.forEach(s => {
         const key = s.student_id;
         if (!studentMap[key]) {
-          const student = students.value.find(st => st.student_id === s.student_id);
+          const student = students.value.find(st => Number(st.student_id) === Number(s.student_id));
           studentMap[key] = {
             student_id: s.student_id,
             student_name: student?.name || '未知',
-            class_name: `${s.grade}${s.class}`,
+            class_name: `${s.grade}${String(s.class_id).padStart(2, '0')}`,
             scores: {},
             bias_subjects: [],
             bias_level: '',

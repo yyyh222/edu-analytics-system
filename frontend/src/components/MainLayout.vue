@@ -51,8 +51,13 @@
     </header>
     
     <div class="layout-content">
+      <!-- 侧边栏折叠按钮 -->
+      <button class="sidebar-toggle" @click="toggleSidebar" :title="sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'">
+        <span class="toggle-icon">{{ sidebarCollapsed ? '▶' : '◀' }}</span>
+      </button>
+      
       <!-- 左侧导航菜单 -->
-      <aside class="side-nav">
+      <aside class="side-nav" :class="{ collapsed: sidebarCollapsed }">
         <nav>
           <ul>
             <!-- 系统首页 -->
@@ -65,223 +70,267 @@
             
             <!-- 学生菜单 -->
             <template v-if="role === 'student'">
-              <li class="nav-category">学习管理</li>
-              <li>
-                <router-link to="/student/scores" class="nav-item">
-                  <span class="nav-icon">📝</span>
-                  <span class="nav-text">成绩查询</span>
-                </router-link>
+              <li class="nav-category" @click="toggleCategory('student-learning')">
+                <span class="category-text">学习管理</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('student-learning') }">▼</span>
               </li>
-              <li>
-                <router-link to="/student/analysis" class="nav-item">
-                  <span class="nav-icon">📊</span>
-                  <span class="nav-text">成绩分析</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/student/courses" class="nav-item">
-                  <span class="nav-icon">📚</span>
-                  <span class="nav-text">我的课程</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/student/schedule" class="nav-item">
-                  <span class="nav-icon">📅</span>
-                  <span class="nav-text">课程表</span>
-                </router-link>
-              </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('student-learning') }">
+                <li>
+                  <router-link to="/student/scores" class="nav-item">
+                    <span class="nav-icon">📝</span>
+                    <span class="nav-text">成绩查询</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/student/analysis" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">成绩分析</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/student/courses" class="nav-item">
+                    <span class="nav-icon">📚</span>
+                    <span class="nav-text">我的课程</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/student/schedule" class="nav-item">
+                    <span class="nav-icon">📅</span>
+                    <span class="nav-text">课程表</span>
+                  </router-link>
+                </li>
+              </ul>
               
-              <li class="nav-category">个人中心</li>
-              <li>
-                <router-link to="/student/profile" class="nav-item">
-                  <span class="nav-icon">👤</span>
-                  <span class="nav-text">个人信息</span>
-                </router-link>
+              <li class="nav-category" @click="toggleCategory('student-center')">
+                <span class="category-text">个人中心</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('student-center') }">▼</span>
               </li>
-              <li>
-                <router-link to="/student/plan" class="nav-item">
-                  <span class="nav-icon">🎯</span>
-                  <span class="nav-text">学习计划</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/student/favorites" class="nav-item">
-                  <span class="nav-icon">⭐</span>
-                  <span class="nav-text">我的收藏</span>
-                </router-link>
-              </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('student-center') }">
+                <li>
+                  <router-link to="/student/profile" class="nav-item">
+                    <span class="nav-icon">👤</span>
+                    <span class="nav-text">个人信息</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/student/plan" class="nav-item">
+                    <span class="nav-icon">🎯</span>
+                    <span class="nav-text">学习计划</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/student/favorites" class="nav-item">
+                    <span class="nav-icon">⭐</span>
+                    <span class="nav-text">我的收藏</span>
+                  </router-link>
+                </li>
+              </ul>
             </template>
             
             <!-- 教师菜单 -->
             <template v-if="role === 'teacher'">
-              <li class="nav-category">教学管理</li>
-              <li class="nav-submenu" :class="{ expanded: isExpanded('scores') }">
-                <div class="nav-submenu-title" @click="toggleSubmenu('scores')">
-                  <span class="nav-icon">📝</span>
-                  <span class="nav-text">成绩管理</span>
-                  <span class="nav-arrow">▼</span>
-                </div>
-                <ul class="nav-submenu-content">
-                  <li>
-                    <router-link to="/teacher/scores" class="nav-item">
-                      <span class="nav-text">成绩录入</span>
-                    </router-link>
-                  </li>
-                  <li>
-                    <router-link to="/teacher/scores/analysis" class="nav-item">
-                      <span class="nav-text">成绩分析</span>
-                    </router-link>
-                  </li>
-                  <li>
-                    <router-link to="/teacher/scores/statistics" class="nav-item">
-                      <span class="nav-text">成绩统计</span>
-                    </router-link>
-                  </li>
-                </ul>
+              <li class="nav-category" @click="toggleCategory('teacher-teaching')">
+                <span class="category-text">教学管理</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('teacher-teaching') }">▼</span>
               </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('teacher-teaching') }">
+                <li>
+                  <router-link to="/teacher/scores" class="nav-item">
+                    <span class="nav-icon">📝</span>
+                    <span class="nav-text">成绩录入</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/teacher/scores/analysis" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">成绩分析</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/teacher/scores/statistics" class="nav-item">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-text">成绩统计</span>
+                  </router-link>
+                </li>
+              </ul>
               
-              <li class="nav-category">学生管理</li>
-              <li>
-                <router-link to="/teacher/students" class="nav-item">
-                  <span class="nav-icon">👥</span>
-                  <span class="nav-text">学生列表</span>
-                </router-link>
+              <li class="nav-category" @click="toggleCategory('teacher-students')">
+                <span class="category-text">学生管理</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('teacher-students') }">▼</span>
               </li>
-              <li>
-                <router-link to="/teacher/students/analysis" class="nav-item">
-                  <span class="nav-icon">📊</span>
-                  <span class="nav-text">学生分析</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/teacher/attendance" class="nav-item">
-                  <span class="nav-icon">📋</span>
-                  <span class="nav-text">考勤管理</span>
-                </router-link>
-              </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('teacher-students') }">
+                <li>
+                  <router-link to="/teacher/students" class="nav-item">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-text">学生列表</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/teacher/students/analysis" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">学生分析</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/teacher/attendance" class="nav-item">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-text">考勤管理</span>
+                  </router-link>
+                </li>
+              </ul>
               
-              <li class="nav-category">数据可视化</li>
-              <li>
-                <router-link to="/teacher/charts" class="nav-item">
-                  <span class="nav-icon">📈</span>
-                  <span class="nav-text">图表分析</span>
-                </router-link>
+              <li class="nav-category" @click="toggleCategory('teacher-visual')">
+                <span class="category-text">数据可视化</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('teacher-visual') }">▼</span>
               </li>
-              <li>
-                <router-link to="/teacher/dashboard" class="nav-item">
-                  <span class="nav-icon">🖥️</span>
-                  <span class="nav-text">可视大屏</span>
-                </router-link>
-              </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('teacher-visual') }">
+                <li>
+                  <router-link to="/teacher/charts" class="nav-item">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-text">图表分析</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/teacher/dashboard" class="nav-item">
+                    <span class="nav-icon">🖥️</span>
+                    <span class="nav-text">可视大屏</span>
+                  </router-link>
+                </li>
+              </ul>
             </template>
             
             <!-- 管理员菜单 -->
             <template v-if="role === 'admin'">
-              <li class="nav-category">数据可视化</li>
-              <li>
-                <router-link to="/admin/big-screen" class="nav-item">
-                  <span class="nav-icon">🖥️</span>
-                  <span class="nav-text">数据大屏</span>
-                </router-link>
+              <li class="nav-category" @click="toggleCategory('admin-visual')">
+                <span class="category-text">数据可视化</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('admin-visual') }">▼</span>
               </li>
-              <li>
-                <router-link to="/admin/big-screen/class-compare" class="nav-item">
-                  <span class="nav-icon">🏆</span>
-                  <span class="nav-text">班级对比</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/admin/big-screen/student-trend" class="nav-item">
-                  <span class="nav-icon">📈</span>
-                  <span class="nav-text">学生趋势</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/admin/big-screen/bias-distribution" class="nav-item">
-                  <span class="nav-icon">🎯</span>
-                  <span class="nav-text">偏科分布</span>
-                </router-link>
-              </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('admin-visual') }">
+                <li>
+                  <router-link to="/admin/big-screen" class="nav-item">
+                    <span class="nav-icon">🖥️</span>
+                    <span class="nav-text">数据大屏</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/big-screen/class-compare" class="nav-item">
+                    <span class="nav-icon">🏆</span>
+                    <span class="nav-text">班级对比</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/big-screen/student-trend" class="nav-item">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-text">学生趋势</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/big-screen/bias-distribution" class="nav-item">
+                    <span class="nav-icon">🎯</span>
+                    <span class="nav-text">偏科分布</span>
+                  </router-link>
+                </li>
+              </ul>
               
-              <li class="nav-category">数据分析</li>
-              <li>
-                <router-link to="/admin/data-analysis" class="nav-item">
-                  <span class="nav-icon">📊</span>
-                  <span class="nav-text">数据概览</span>
-                </router-link>
+              <li class="nav-category" @click="toggleCategory('admin-analysis')">
+                <span class="category-text">数据分析</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('admin-analysis') }">▼</span>
               </li>
-              <li>
-                <router-link to="/admin/data-analysis/student-score" class="nav-item">
-                  <span class="nav-icon">📝</span>
-                  <span class="nav-text">学生成绩分析</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/admin/data-analysis/class" class="nav-item">
-                  <span class="nav-icon">📚</span>
-                  <span class="nav-text">班级学情分析</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/admin/data-analysis/teacher-quality" class="nav-item">
-                  <span class="nav-icon">👨‍🏫</span>
-                  <span class="nav-text">教师质量分析</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/admin/data-analysis/bias" class="nav-item">
-                  <span class="nav-icon">🎯</span>
-                  <span class="nav-text">学生偏科诊断</span>
-                </router-link>
-              </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('admin-analysis') }">
+                <li>
+                  <router-link to="/admin/data-analysis" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">数据概览</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/data-analysis/student-score" class="nav-item">
+                    <span class="nav-icon">📝</span>
+                    <span class="nav-text">学生成绩分析</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/data-analysis/class" class="nav-item">
+                    <span class="nav-icon">📚</span>
+                    <span class="nav-text">班级学情分析</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/data-analysis/teacher-quality" class="nav-item">
+                    <span class="nav-icon">👨‍🏫</span>
+                    <span class="nav-text">教师质量分析</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/data-analysis/bias" class="nav-item">
+                    <span class="nav-icon">🎯</span>
+                    <span class="nav-text">学生偏科诊断</span>
+                  </router-link>
+                </li>
+              </ul>
               
-              <li class="nav-category">用户与教学管理</li>
-              <li>
-                <router-link to="/admin/users/students" class="nav-item">
-                  <span class="nav-icon">👨‍🎓</span>
-                  <span class="nav-text">学生基础信息</span>
-                </router-link>
+              <li class="nav-category" @click="toggleCategory('admin-user')">
+                <span class="category-text">用户与教学管理</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('admin-user') }">▼</span>
               </li>
-              <li>
-                <router-link to="/admin/semester" class="nav-item">
-                  <span class="nav-icon">📅</span>
-                  <span class="nav-text">学期信息</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/admin/users/teachers" class="nav-item">
-                  <span class="nav-icon">👨‍🏫</span>
-                  <span class="nav-text">教师管理</span>
-                </router-link>
-              </li>
-              <li>
-                <router-link to="/admin/teachers/semester" class="nav-item">
-                  <span class="nav-icon">📅</span>
-                  <span class="nav-text">任教信息</span>
-                </router-link>
-              </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('admin-user') }">
+                <li>
+                  <router-link to="/admin/users/students" class="nav-item">
+                    <span class="nav-icon">👨‍🎓</span>
+                    <span class="nav-text">学生基础信息</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/semester" class="nav-item">
+                    <span class="nav-icon">📅</span>
+                    <span class="nav-text">学期信息</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/users/teachers" class="nav-item">
+                    <span class="nav-icon">👨‍🏫</span>
+                    <span class="nav-text">教师管理</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/teachers/semester" class="nav-item">
+                    <span class="nav-icon">📅</span>
+                    <span class="nav-text">任教信息</span>
+                  </router-link>
+                </li>
+              </ul>
               
-              <li class="nav-category">数据管理</li>
-              <li>
-                <router-link to="/admin/scores" class="nav-item">
-                  <span class="nav-icon">📝</span>
-                  <span class="nav-text">成绩管理</span>
-                </router-link>
+              <li class="nav-category" @click="toggleCategory('admin-data')">
+                <span class="category-text">数据管理</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('admin-data') }">▼</span>
               </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('admin-data') }">
+                <li>
+                  <router-link to="/admin/scores" class="nav-item">
+                    <span class="nav-icon">📝</span>
+                    <span class="nav-text">成绩管理</span>
+                  </router-link>
+                </li>
+              </ul>
               
-              <li class="nav-category">系统管理</li>
-              <li>
-                <router-link to="/admin/users/admins" class="nav-item">
-                  <span class="nav-icon">⚡</span>
-                  <span class="nav-text">管理员</span>
-                </router-link>
+              <li class="nav-category" @click="toggleCategory('admin-system')">
+                <span class="category-text">系统管理</span>
+                <span class="category-arrow" :class="{ expanded: isCategoryExpanded('admin-system') }">▼</span>
               </li>
-              <li>
-                <router-link to="/admin/settings" class="nav-item">
-                  <span class="nav-icon">⚙️</span>
-                  <span class="nav-text">系统设置</span>
-                </router-link>
-              </li>
+              <ul class="category-content" :class="{ expanded: isCategoryExpanded('admin-system') }">
+                <li>
+                  <router-link to="/admin/users/admins" class="nav-item">
+                    <span class="nav-icon">⚡</span>
+                    <span class="nav-text">管理员</span>
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/admin/settings" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">系统设置</span>
+                  </router-link>
+                </li>
+              </ul>
             </template>
             
             <li class="logout-item">
@@ -331,10 +380,24 @@ export default {
       currentUser,
       role,
       expandedSubmenus: {},
+      expandedCategories: {
+        // 默认展开所有分类
+        'student-learning': true,
+        'student-center': true,
+        'teacher-teaching': true,
+        'teacher-students': true,
+        'teacher-visual': true,
+        'admin-visual': true,
+        'admin-analysis': true,
+        'admin-user': true,
+        'admin-data': true,
+        'admin-system': true
+      },
       showUserMenu: false,
       notificationCount: 0,
       userId,
-      isDarkTheme: false
+      isDarkTheme: false,
+      sidebarCollapsed: false
     };
   },
   methods: {
@@ -343,6 +406,15 @@ export default {
     },
     isExpanded(key) {
       return this.expandedSubmenus[key] || false;
+    },
+    toggleSidebar() {
+      this.sidebarCollapsed = !this.sidebarCollapsed;
+    },
+    toggleCategory(key) {
+      this.expandedCategories[key] = !this.expandedCategories[key];
+    },
+    isCategoryExpanded(key) {
+      return this.expandedCategories[key] || false;
     },
     getHomePath() {
       switch (this.role) {
@@ -737,18 +809,60 @@ html.dark-theme .user-role {
   overflow: hidden;
 }
 
+/* 侧边栏折叠按钮 */
+.sidebar-toggle {
+  width: 24px;
+  height: 48px;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-right: none;
+  border-radius: 4px 0 0 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  position: absolute;
+  left: 180px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 100;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.08);
+}
+
+.sidebar-toggle:hover {
+  background-color: var(--accent-bg);
+  color: var(--accent);
+}
+
+.toggle-icon {
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--text-secondary);
+}
+
+.sidebar-toggle:hover .toggle-icon {
+  color: var(--accent);
+}
+
 /* 左侧导航菜单 */
 .side-nav {
-  width: 140px;
+  width: 180px;
   background-color: var(--bg);
   border-right: 1px solid var(--border);
   overflow-y: auto;
   overflow-x: hidden;
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.08);
-  padding: 6px 0;
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.08);
+  padding: 12px 0;
   max-height: calc(100vh - 60px);
   scrollbar-width: thin;
   scrollbar-color: var(--accent) transparent;
+  transition: width 0.3s ease;
+  position: relative;
+}
+
+.side-nav.collapsed {
+  width: 56px;
 }
 
 .side-nav::-webkit-scrollbar {
@@ -770,29 +884,66 @@ html.dark-theme .user-role {
   margin: 0;
 }
 
+/* 分类标题 */
 .nav-category {
-  padding: 6px 10px 2px;
-  font-size: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px 6px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.2px;
-  margin-top: 3px;
-  margin-bottom: 1px;
+  letter-spacing: 0.4px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
+.nav-category:hover {
+  color: var(--accent);
+  background-color: rgba(0, 0, 0, 0.02);
+}
+
+.category-text {
+  flex: 1;
+}
+
+.category-arrow {
+  font-size: 10px;
+  color: var(--text-secondary);
+  transition: transform 0.2s ease;
+}
+
+.category-arrow.expanded {
+  transform: rotate(180deg);
+}
+
+/* 分类内容区域 */
+.category-content {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+.category-content.expanded {
+  max-height: 400px;
+}
+
+/* 导航项 */
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
+  gap: 10px;
+  padding: 10px 14px;
   text-decoration: none;
   color: var(--text);
-  transition: all 0.2s ease;
-  border-left: 2px solid transparent;
-  font-size: 10px;
-  border-radius: 0 4px 4px 0;
-  margin: 0 3px;
+  transition: all 0.25s ease;
+  border-left: 3px solid transparent;
+  font-size: 14px;
+  border-radius: 0 6px 6px 0;
+  margin: 2px 4px;
   position: relative;
   overflow: hidden;
 }
@@ -802,7 +953,7 @@ html.dark-theme .user-role {
   color: var(--accent);
   border-left-color: var(--accent);
   transform: translateX(4px);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
 }
 
 .nav-item.router-link-active {
@@ -810,7 +961,7 @@ html.dark-theme .user-role {
   color: var(--accent);
   border-left-color: var(--accent);
   font-weight: 500;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.15);
 }
 
 .nav-item.router-link-active::after {
@@ -820,51 +971,107 @@ html.dark-theme .user-role {
   top: 50%;
   transform: translateY(-50%);
   width: 4px;
-  height: 20px;
+  height: 24px;
   background-color: var(--accent);
   border-radius: 4px 0 0 4px;
 }
 
 .nav-icon {
-  font-size: 16px;
-  width: 18px;
+  font-size: 20px;
+  width: 24px;
   text-align: center;
   flex-shrink: 0;
-  transition: all 0.2s ease;
+  transition: all 0.25s ease;
 }
 
 .nav-item:hover .nav-icon {
-  transform: scale(1.05);
+  transform: scale(1.1);
   filter: brightness(1.2);
 }
 
 .nav-text {
   flex: 1;
-  font-size: 12px;
-  font-weight: 400;
-  transition: all 0.2s ease;
+  font-size: 14px;
+  font-weight: 450;
+  transition: all 0.25s ease;
 }
 
 .nav-item:hover .nav-text {
   font-weight: 500;
 }
 
+/* 折叠状态下隐藏文字 */
+.side-nav.collapsed .nav-text,
+.side-nav.collapsed .nav-category .category-text,
+.side-nav.collapsed .category-arrow {
+  display: none;
+}
+
+.side-nav.collapsed .nav-item {
+  justify-content: center;
+  padding: 12px 8px;
+  border-radius: 6px;
+}
+
+.side-nav.collapsed .nav-item.router-link-active::after {
+  display: none;
+}
+
+.side-nav.collapsed .nav-category {
+  padding: 8px;
+  justify-content: center;
+}
+
+.side-nav.collapsed .sidebar-toggle {
+  left: 56px;
+}
+
+/* 折叠状态下显示提示 */
+.side-nav.collapsed .nav-item {
+  position: relative;
+}
+
+.side-nav.collapsed .nav-item::after {
+  content: attr(data-title);
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: var(--bg-secondary);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.2s ease;
+  z-index: 1000;
+  box-shadow: var(--shadow-lg);
+  margin-left: 8px;
+}
+
+.side-nav.collapsed .nav-item:hover::after {
+  opacity: 1;
+  visibility: visible;
+}
+
 /* 子菜单样式 */
 .nav-submenu {
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 
 .nav-submenu-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
+  gap: 10px;
+  padding: 10px 16px;
   cursor: pointer;
   color: var(--text);
-  transition: all 0.2s ease;
-  border-left: 2px solid transparent;
+  transition: all 0.25s ease;
+  border-left: 3px solid transparent;
   border-radius: 0 6px 6px 0;
-  margin: 0 6px;
+  margin: 2px 4px;
   position: relative;
   overflow: hidden;
 }
@@ -874,7 +1081,7 @@ html.dark-theme .user-role {
   color: var(--accent);
   border-left-color: var(--accent);
   transform: translateX(4px);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
 }
 
 .nav-submenu-title:hover .nav-icon {
@@ -899,30 +1106,30 @@ html.dark-theme .user-role {
 }
 
 .nav-submenu-content {
-  padding-left: 28px;
+  padding-left: 32px;
   max-height: 0;
   overflow: hidden;
   transition: max-height 0.3s ease;
 }
 
 .nav-submenu.expanded .nav-submenu-content {
-  max-height: 200px;
+  max-height: 250px;
 }
 
 .nav-submenu-content .nav-item {
-  padding-left: 0;
+  padding-left: 8px;
   border-left: none;
-  margin: 1px 0;
-  border-radius: 3px;
-  font-size: 10px;
+  margin: 2px 0;
+  border-radius: 4px;
+  font-size: 13px;
   background: rgba(0,0,0,0.02);
-  padding: 4px 10px;
+  padding: 8px 12px;
 }
 
 .nav-submenu-content .nav-item:hover {
   border-left: none;
-  padding-left: 4px;
-  transform: translateX(3px);
+  padding-left: 12px;
+  transform: translateX(4px);
   background: linear-gradient(90deg, var(--accent-bg) 0%, rgba(0,0,0,0) 100%);
 }
 
@@ -934,14 +1141,14 @@ html.dark-theme .user-role {
 .nav-submenu-content .nav-item.router-link-active::after {
   left: -4px;
   right: auto;
-  width: 2px;
-  height: 12px;
-  border-radius: 0 2px 2px 0;
+  width: 3px;
+  height: 16px;
+  border-radius: 0 3px 3px 0;
 }
 
 .logout-item {
-  margin-top: 10px;
-  margin-bottom: 8px;
+  margin-top: 16px;
+  margin-bottom: 12px;
 }
 
 .logout-link {

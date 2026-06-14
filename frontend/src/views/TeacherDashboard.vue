@@ -91,7 +91,7 @@ export default {
       try {
         // 这里假设教师ID是1，实际应该从登录信息中获取
         const teacherId = 1;
-        const response = await axios.get(`http://127.0.0.1:5000/teacher/courses?teacher_id=${teacherId}`);
+        const response = await axios.get(`/api/assignments/teacher/${teacherId}`);
         if (response.data.success) {
           this.courses = response.data.courses;
           this.courseCount = this.courses.length;

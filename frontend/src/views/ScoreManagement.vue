@@ -186,7 +186,7 @@ export default {
       this.error = '';
       
       try {
-        const response = await axios.get('http://127.0.0.1:5000/api/courses');
+        const response = await axios.get('/api/courses');
         if (response.data.success) {
           this.courses = response.data.courses;
         } else {
@@ -208,7 +208,7 @@ export default {
     },
     async fetchStudents() {
       try {
-        const response = await axios.get('http://127.0.0.1:5000/api/admin/users');
+        const response = await axios.get('/api/admin/users');
         if (response.data.success) {
           this.students = response.data.users.filter(user => user.role === 'student');
         } else {
@@ -234,7 +234,7 @@ export default {
       this.loading = true;
       
       try {
-        const response = await axios.get(`http://127.0.0.1:5000/api/courses/${this.selectedCourseId}/scores`);
+        const response = await axios.get(`/api/courses/${this.selectedCourseId}/scores`);
         if (response.data.success) {
           this.scores = response.data.scores;
         } else {
@@ -258,7 +258,7 @@ export default {
       this.submitting = true;
       
       try {
-        const response = await axios.post('http://127.0.0.1:5000/api/scores', this.newScore);
+        const response = await axios.post('/api/scores', this.newScore);
         if (response.data.success) {
           this.showAddModal = false;
           this.newScore = {
@@ -295,7 +295,7 @@ export default {
       this.submitting = true;
       
       try {
-        const response = await axios.put(`http://127.0.0.1:5000/api/scores/${this.editScoreForm.id}`, {
+        const response = await axios.put(`/api/scores/${this.editScoreForm.id}`, {
           score: this.editScoreForm.score,
           semester: this.editScoreForm.semester
         });
@@ -316,7 +316,7 @@ export default {
     async deleteScore(scoreId) {
       if (confirm('确定要删除这个成绩吗？')) {
         try {
-          const response = await axios.delete(`http://127.0.0.1:5000/api/scores/${scoreId}`);
+          const response = await axios.delete(`/api/scores/${scoreId}`);
           if (response.data.success) {
             this.fetchScores();
             alert('成绩删除成功');

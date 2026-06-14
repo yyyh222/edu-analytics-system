@@ -41,13 +41,11 @@
 
     <!-- 筛选 -->
     <div class="filter-bar">
-      <select v-model="semesterFilter" class="filter-select" @change="loadData">
-        <option value="高一上">高一上</option>
-        <option value="高一下">高一下</option>
-        <option value="高二上">高二上</option>
-        <option value="高二下">高二下</option>
-        <option value="高三上">高三上</option>
-        <option value="高三下">高三下</option>
+      <select v-model="gradeFilter" class="filter-select" @change="loadData">
+        <option value="全部">全部年级</option>
+        <option value="高一">高一</option>
+        <option value="高二">高二</option>
+        <option value="高三">高三</option>
       </select>
     </div>
 
@@ -112,31 +110,19 @@
       <div class="chart-card">
         <h3>📊 各科目偏科人数</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="subjectBiasChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">📊</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="subjectBiasChart"></canvas>
         </div>
       </div>
       <div class="chart-card">
         <h3>🎯 偏科程度分布</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="levelChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">📊</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="levelChart"></canvas>
         </div>
       </div>
       <div class="chart-card full">
         <h3>📈 各班偏科率对比</h3>
         <div class="chart-wrapper">
-          <canvas v-if="hasData" ref="classBiasChart"></canvas>
-          <div v-else class="empty-chart">
-            <span class="empty-icon">📊</span>
-            <span class="empty-text">暂无数据</span>
-          </div>
+          <canvas ref="classBiasChart"></canvas>
         </div>
       </div>
     </div>
@@ -177,7 +163,7 @@
 <script>
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Chart, registerables } from 'chart.js';
-import { generateScores, generateStudents } from '../../data/mockData.js';
+import axios from 'axios';
 
 Chart.register(...registerables);
 
@@ -187,7 +173,7 @@ export default {
     const scores = ref([]);
     const students = ref([]);
     const currentTime = ref('');
-    const semesterFilter = ref('高一上');
+    const gradeFilter = ref('全部');
     
     const totalStudents = ref(0);
     const biasedCount = ref(0);
@@ -221,12 +207,6 @@ export default {
         minute: '2-digit',
         second: '2-digit'
       });
-    };
-
-    const getPrevSemester = (semester) => {
-      const semesters = ['高一上', '高一下', '高二上', '高二下', '高三上', '高三下'];
-      const index = semesters.indexOf(semester);
-      return index > 0 ? semesters[index - 1] : null;
     };
 
     const calculateBiasStats = (semesterData) => {
@@ -272,8 +252,8 @@ export default {
 
         biasStudents.push({
           student_id: key,
-          student_name: students.value.find(st => st.student_id === key)?.name || '未知',
-          class_name: firstScore ? `${firstScore.grade}${firstScore.class}` : '',
+          student_name: students.value.find(st => Number(st.student_id) === Number(key))?.name || '未知',
+          class_name: firstScore ? `${firstScore.grade}${String(firstScore.class_id).padStart(2, '0')}` : '',
           bias_subjects: biasSubjects,
           bias_level: biasLevel,
           warning_level: warningLevel,
@@ -296,43 +276,50 @@ export default {
     };
 
     const loadData = () => {
-      scores.value = generateScores();
-      students.value = generateStudents();
+      axios.get('/api/admin/scores?limit=20000')
+        .then(response => {
+          if (response.data && response.data.success) {
+            scores.value = response.data.scores;
+          }
+        })
+        .catch(error => {
+          console.error('加载成绩数据失败:', error);
+        })
+        .finally(() => {
+          axios.get('/api/admin/students?limit=2000')
+            .then(response => {
+              if (response.data && response.data.success) {
+                students.value = response.data.students;
+              }
+            })
+            .catch(error => {
+              console.error('加载学生数据失败:', error);
+            })
+            .finally(() => {
+              // 根据年级筛选数据
+              const filteredScores = gradeFilter.value === '全部' 
+                ? scores.value 
+                : scores.value.filter(s => s.grade === gradeFilter.value);
 
-      const semesterScores = scores.value.filter(s => s.semester === semesterFilter.value);
-      const prevSemester = getPrevSemester(semesterFilter.value);
-      const prevSemesterScores = prevSemester ? scores.value.filter(s => s.semester === prevSemester) : [];
+              const currentStats = calculateBiasStats(filteredScores);
 
-      const currentStats = calculateBiasStats(semesterScores);
-      const prevStats = prevSemesterScores.length > 0 ? calculateBiasStats(prevSemesterScores) : null;
+              hasData.value = currentStats.studentCount > 0;
 
-      hasData.value = currentStats.studentCount > 0;
+              totalStudents.value = currentStats.studentCount;
+              biasedCount.value = currentStats.biasedCount;
+              biasedRate.value = currentStats.biasedRate;
+              severeCount.value = currentStats.severeCount;
+              biasedStudents.value = currentStats.biasStudents.sort((a, b) => b.bias_count - a.bias_count);
 
-      totalStudents.value = currentStats.studentCount;
-      biasedCount.value = currentStats.biasedCount;
-      biasedRate.value = currentStats.biasedRate;
-      severeCount.value = currentStats.severeCount;
-      biasedStudents.value = currentStats.biasStudents.sort((a, b) => b.bias_count - a.bias_count);
-
-      if (prevStats) {
-        totalStudentsChange.value = currentStats.studentCount - prevStats.studentCount;
-        biasedCountChange.value = currentStats.biasedCount - prevStats.biasedCount;
-        biasedRateChange.value = currentStats.biasedRate - prevStats.biasedRate;
-        severeCountChange.value = currentStats.severeCount - prevStats.severeCount;
-      } else {
-        totalStudentsChange.value = 0;
-        biasedCountChange.value = 0;
-        biasedRateChange.value = 0;
-        severeCountChange.value = 0;
-      }
-
-      setTimeout(() => {
-        if (hasData.value) {
-          createSubjectBiasChart(currentStats.biasBySubject);
-          createLevelChart(currentStats.biasStudents);
-          createClassBiasChart(semesterScores, ['语文', '数学', '英语', '物理', '化学', '生物', '历史', '地理', '政治']);
-        }
-      }, 50);
+              setTimeout(() => {
+                if (hasData.value) {
+                  createSubjectBiasChart(currentStats.biasBySubject);
+                  createLevelChart(currentStats.biasStudents);
+                  createClassBiasChart(filteredScores, ['语文', '数学', '英语', '物理', '化学', '生物', '历史', '地理', '政治']);
+                }
+              }, 50);
+            });
+        });
     };
 
     const createSubjectBiasChart = (biasBySubject) => {
@@ -398,7 +385,8 @@ export default {
 
       const classMap = {};
       semesterScores.forEach(s => {
-        const key = `${s.grade}${s.class}`;
+        const classNum = String(s.class_id).padStart(2, '0');
+        const key = `${s.grade}${classNum}`;
         if (!classMap[key]) {
           classMap[key] = { scores: [], studentIds: new Set() };
         }
@@ -455,7 +443,7 @@ export default {
 
     return {
       currentTime,
-      semesterFilter,
+      gradeFilter,
       totalStudents,
       biasedCount,
       biasedRate,

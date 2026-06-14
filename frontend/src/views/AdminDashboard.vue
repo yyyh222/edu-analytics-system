@@ -3,13 +3,36 @@
     <!-- 页面标题 -->
     <div class="dashboard-header">
       <div class="header-content">
-        <h1>📊 教育数据分析系统</h1>
-        <p>全面洞察教育数据，助力教学决策</p>
+        <div class="logo-section">
+          <div class="logo-icon">📊</div>
+          <div class="title-group">
+            <h1>教育数据分析系统</h1>
+            <p>全面洞察教育数据，助力教学决策</p>
+          </div>
+        </div>
       </div>
       <div class="header-info">
+        <span class="update-time">📡 数据更新于 {{ lastUpdateTime }}</span>
         <span class="date">{{ currentDate }}</span>
         <span class="school-info">XX高级中学</span>
       </div>
+    </div>
+
+    <!-- 快捷操作区 -->
+    <div class="quick-actions">
+      <button class="action-btn primary" @click="handleQuickAdd">
+        <span class="action-icon">➕</span>
+        <span class="action-text">快速录入成绩</span>
+      </button>
+      <button class="action-btn secondary" @click="handleExport">
+        <span class="action-icon">📥</span>
+        <span class="action-text">导出报表</span>
+      </button>
+      <button class="action-btn secondary" @click="handleNotification">
+        <span class="action-icon">🔔</span>
+        <span class="action-text">发送通知</span>
+        <span class="badge" v-if="notificationCount > 0">{{ notificationCount }}</span>
+      </button>
     </div>
 
     <!-- 核心指标卡片 -->
@@ -588,6 +611,20 @@ export default {
     }));
 
     /**
+     * 数据更新时间
+     */
+    const lastUpdateTime = ref(new Date().toLocaleTimeString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    }));
+
+    /**
+     * 未读通知数量
+     */
+    const notificationCount = ref(3);
+
+    /**
      * 获取学科成绩等级样式
      * 
      * 根据得分率返回对应的CSS类名，用于进度条颜色区分：
@@ -604,6 +641,27 @@ export default {
     };
 
     /**
+     * 快捷操作方法
+     */
+    const handleQuickAdd = () => {
+      console.log('快速录入成绩');
+      // 导航到成绩录入页面
+      window.location.href = '/admin/scores/add';
+    };
+
+    const handleExport = () => {
+      console.log('导出报表');
+      // 模拟导出操作
+      alert('报表导出功能即将实现！');
+    };
+
+    const handleNotification = () => {
+      console.log('发送通知');
+      // 导航到通知页面
+      window.location.href = '/admin/notifications';
+    };
+
+    /**
      * 组件挂载钩子
      * 
      * 组件初始化时执行，可用于加载异步数据
@@ -611,6 +669,15 @@ export default {
     onMounted(() => {
       console.log('AdminDashboard mounted');
       // TODO: 后续可在此处调用API加载真实数据
+      
+      // 模拟实时更新时间
+      setInterval(() => {
+        lastUpdateTime.value = new Date().toLocaleTimeString('zh-CN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      }, 1000);
     });
 
     /**
@@ -638,7 +705,12 @@ export default {
       subjectScores,
       recentActivities,
       currentDate,
-      getSubjectClass
+      lastUpdateTime,
+      notificationCount,
+      getSubjectClass,
+      handleQuickAdd,
+      handleExport,
+      handleNotification
     };
   }
 };
@@ -655,18 +727,43 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 32px;
+  margin-bottom: 20px;
 }
 
-.header-content h1 {
+.header-content {
+  flex: 1;
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-icon {
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, #667eea 0%, #8b5cf6 100%);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.title-group h1 {
   font-size: 28px;
   font-weight: 700;
   color: #0f172a;
-  margin: 0 0 8px 0;
+  margin: 0 0 6px 0;
   letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.header-content p {
+.title-group p {
   font-size: 14px;
   color: #64748b;
   margin: 0;
@@ -675,25 +772,104 @@ export default {
 .header-info {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+}
+
+.update-time {
+  font-size: 12px;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-weight: 500;
 }
 
 .header-info .date {
-  font-size: 14px;
+  font-size: 13px;
   color: #64748b;
   background: rgba(255, 255, 255, 0.9);
-  padding: 8px 16px;
-  border-radius: 20px;
+  padding: 7px 14px;
+  border-radius: 18px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .school-info {
-  font-size: 14px;
+  font-size: 13px;
   color: #667eea;
   background: rgba(102, 126, 234, 0.1);
-  padding: 8px 16px;
-  border-radius: 20px;
+  padding: 7px 14px;
+  border-radius: 18px;
   font-weight: 500;
+}
+
+/* 快捷操作区 */
+.quick-actions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.action-btn.primary {
+  background: linear-gradient(135deg, #667eea 0%, #8b5cf6 100%);
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+}
+
+.action-btn.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+}
+
+.action-btn.secondary {
+  background: #fff;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.action-btn.secondary:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.action-icon {
+  font-size: 18px;
+}
+
+.action-text {
+  font-weight: 500;
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  background: #ef4444;
+  color: #fff;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
 }
 
 /* 统计卡片 */

@@ -12,13 +12,11 @@
       </div>
       <div class="section-content">
         <div class="filter-bar">
-          <select v-model="semesterFilter" class="filter-select">
-            <option value="高一上">高一上</option>
-            <option value="高一下">高一下</option>
-            <option value="高二上">高二上</option>
-            <option value="高二下">高二下</option>
-            <option value="高三上">高三上</option>
-            <option value="高三下">高三下</option>
+          <select v-model="gradeFilter" class="filter-select">
+            <option value="全部">全部年级</option>
+            <option value="高一">高一</option>
+            <option value="高二">高二</option>
+            <option value="高三">高三</option>
           </select>
           <select v-model="classFilter" class="filter-select">
             <option value="">全部班级</option>
@@ -94,7 +92,7 @@
 <script>
 import { ref, onMounted, watch } from 'vue';
 import { Chart, registerables } from 'chart.js';
-import { generateScores } from '../../data/mockData.js';
+import axios from 'axios';
 
 Chart.register(...registerables);
 
@@ -103,7 +101,7 @@ export default {
   setup() {
     const scores = ref([]);
     const analysisData = ref([]);
-    const semesterFilter = ref('高一上');
+    const gradeFilter = ref('全部');
     const classFilter = ref('');
 
     const pagination = ref({
@@ -123,9 +121,8 @@ export default {
 
     const updateFilteredClasses = () => {
       let filtered = classOptions.value;
-      if (semesterFilter.value) {
-        const grade = semesterFilter.value.slice(0, 2);
-        filtered = filtered.filter(cls => cls.startsWith(grade));
+      if (gradeFilter.value && gradeFilter.value !== '全部') {
+        filtered = filtered.filter(cls => cls.startsWith(gradeFilter.value));
       }
       filteredClasses.value = filtered.sort((a, b) => {
         const numA = parseInt(a.match(/\d+/)[0]);
@@ -135,12 +132,15 @@ export default {
     };
 
     const calculateAnalysis = () => {
-      const targetSemester = semesterFilter.value;
-      const semesterScores = scores.value.filter(s => s.semester === targetSemester);
+      // 根据年级筛选数据
+      let filteredScores = gradeFilter.value === '全部' 
+        ? scores.value 
+        : scores.value.filter(s => s.grade === gradeFilter.value);
       
       const classMap = {};
-      semesterScores.forEach(s => {
-        const key = `${s.grade}${s.class}`;
+      filteredScores.forEach(s => {
+        const classNum = String(s.class_id).padStart(2, '0');
+        const key = `${s.grade}${classNum}`;
         if (!classMap[key]) {
           classMap[key] = {
             class_name: key,
@@ -282,13 +282,24 @@ export default {
     };
 
     const loadData = () => {
-      scores.value = generateScores();
-      const classes = [...new Set(scores.value.map(s => `${s.grade}${s.class}`))].sort();
-      classOptions.value = classes;
-      updateFilteredClasses();
+      axios.get('/api/admin/scores?limit=20000')
+        .then(response => {
+          if (response.data && response.data.success) {
+            scores.value = response.data.scores;
+          }
+        })
+        .catch(error => {
+          console.error('加载成绩数据失败:', error);
+        })
+        .finally(() => {
+          const classes = [...new Set(scores.value.map(s => `${s.grade}${String(s.class_id).padStart(2, '0')}`))].sort();
+          classOptions.value = classes;
+          updateFilteredClasses();
+          calculateAnalysis();
+        });
     };
 
-    watch(semesterFilter, () => {
+    watch(gradeFilter, () => {
       updateFilteredClasses();
       pagination.value.currentPage = 1;
       calculateAnalysis();
@@ -305,7 +316,7 @@ export default {
     });
 
     return {
-      semesterFilter,
+      gradeFilter,
       classFilter,
       analysisData,
       filteredClasses,
